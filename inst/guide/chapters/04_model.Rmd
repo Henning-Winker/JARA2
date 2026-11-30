@@ -31,7 +31,7 @@ management or habitat:
 ```{r model-tb}
 fit_tb <- jara2(skate$I, skate$SE, GL = 12, timeblock = 2003, silent = TRUE)
 fit_tb$pars[1:2, ]
-jr2plot_timeblock(fit_tb)
+jrplot_timeblock(fit_tb)
 ```
 
 ## Priors

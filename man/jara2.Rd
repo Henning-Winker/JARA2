@@ -45,7 +45,8 @@ jara2(
 )
 }
 \arguments{
-\item{I}{data.frame(year, index1, ...), a \code{\link[=jr2_data]{jr2_data()}} object, or a JARA \code{build_jara()} object}
+\item{I}{indices: a data.frame(year, index1, ...), \code{FLIndices}, a JABBA or JABBA3 input (see \code{\link[=jr2_data]{jr2_data()}}), a
+\code{\link[=jr2_data]{jr2_data()}} object, or a JARA \code{build_jara()} object}
 
 \item{se}{optional data.frame of log-scale SEs (same layout as \code{I})}
 
@@ -149,5 +150,5 @@ the uncertainty in GL is carried into the 3-GL window and the category probabili
 data(jrdat)
 fit <- jara2(jrdat$Yellowspot_skate$I, jrdat$Yellowspot_skate$SE, GL = 12)
 fit
-jr2plot_iucn(fit)
+jrplot_iucn(fit)
 }

@@ -25,7 +25,19 @@ fit$iucn
 
 ```{r iucn-nt}
 jr2_iucn(fit, c("A2", "A4"), NT = TRUE)
-jr2plot_iucn(fit, criterion = "A4", NT = TRUE)
+jrplot_iucn(fit, criterion = "A4", NT = TRUE)
+```
+
+The category probabilities of all criteria, and the change over the window for every end year (`jr2_rolling()`):
+end years after the last data year use the projection, so this one plot shows A2 (window ending in the last data
+year), A3 (window starting there) and every A4 window.
+
+```{r iucn-criteria, fig.height = 3.5}
+jrplot_criteria(fit)
+```
+
+```{r iucn-rolling}
+jrplot_rolling(peng <- jara2(jrdat$Afr_penguin$I, model.type = "census", GL = 9.9, fixed.obsE = 0.1, silent = TRUE))
 ```
 
 ## Status rules

@@ -26,7 +26,7 @@
 #' # census counts used here only to illustrate; mixed.trends fits use q = 1 indicator series
 #' f <- jara2(jrdat$Cape_gannet$I, model.type = "mixed.trends", GL = 18.3, fixed.obsE = 0.1, silent = TRUE)
 #' mx <- jr2_mixed(f, threshold = 10)
-#' jr2plot_mixed(mx)
+#' jrplot_mixed(mx)
 #' }
 #' @export
 jr2_mixed <- function(fit, scale = c("geomean", "mean", "median"), bootstrap = TRUE, coverage = c("all", "observed"),
@@ -71,26 +71,26 @@ jr2_mixed <- function(fit, scale = c("geomean", "mean", "median"), bootstrap = T
 
 #' Plot a joint indicator
 #'
-#' `jr2plot_mixed()`: the joint indicator with its credible interval and, if thresholds were given, the proportion of
-#' components above each threshold.
+#' `jrplot_mixed()`: the joint indicator with its credible interval and, if thresholds were given, the proportion of
+#' components above each threshold (JABBA3 style).
 #' @param mx a [jr2_mixed()] object
 #' @param ref optional reference line for the indicator (e.g. 1 for B/BMSY)
 #' @param ... unused
-#' @return a ggplot object, or a list of two if thresholds were given
+#' @return a ggplot, or a list of two if thresholds were given
 #' @export
-jr2plot_mixed <- function(mx, ref = NULL, ...){
-  p1 <- ggplot2::ggplot(mx$trj, ggplot2::aes(.data$year)) +
-    ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$lci, ymax = .data$uci), fill = .band) +
-    ggplot2::geom_line(ggplot2::aes(y = .data$mu), colour = .ink, linewidth = 0.8) +
-    ggplot2::labs(x = "Year", y = paste0("Joint indicator (", mx$scale, ")")) + .theme()
-  if(!is.null(ref)) p1 <- p1 + ggplot2::geom_hline(yintercept = ref, linetype = 2, colour = "grey40")
+jrplot_mixed <- function(mx, ref = NULL, ...){
+  p1 <- ggplot2::ggplot(mx$trj, ggplot2::aes(.data$year, .data$mu)) +
+    ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$lci, ymax = .data$uci), fill = "grey45", alpha = 0.35) +
+    ggplot2::geom_line(linewidth = 0.6) + ggplot2::expand_limits(y = 0) + .sx() +
+    ggplot2::labs(x = "Year", y = paste0("Joint indicator (", mx$scale, ")")) + .th()
+  if(!is.null(ref)) p1 <- p1 + ggplot2::geom_hline(yintercept = ref, linetype = 2, colour = "darkgreen")
   if(is.null(mx$prop)) return(p1)
-  pr <- mx$prop; pr$threshold <- factor(pr$threshold)
-  p2 <- ggplot2::ggplot(pr, ggplot2::aes(.data$year, colour = .data$threshold, fill = .data$threshold)) +
-    ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$lci, ymax = .data$uci), alpha = 0.2, colour = NA) +
-    ggplot2::geom_line(ggplot2::aes(y = .data$mu), linewidth = 0.8) +
-    .colscale(nlevels(pr$threshold)) + .colscale(nlevels(pr$threshold), "fill") +
-    ggplot2::scale_y_continuous(limits = c(0, 1)) +
-    ggplot2::labs(x = "Year", y = "Proportion above threshold", colour = "Threshold", fill = "Threshold") + .theme()
+  pr <- mx$prop; pr$threshold <- factor(pr$threshold); cols <- stats::setNames(.cols(nlevels(pr$threshold)), levels(pr$threshold))
+  p2 <- ggplot2::ggplot(pr, ggplot2::aes(.data$year, .data$mu, colour = .data$threshold, fill = .data$threshold)) +
+    ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$lci, ymax = .data$uci), alpha = 0.15, colour = NA) +
+    ggplot2::geom_line(linewidth = 0.7) +
+    ggplot2::scale_colour_manual(values = cols) + ggplot2::scale_fill_manual(values = cols) +
+    ggplot2::scale_y_continuous(limits = c(0, 1)) + .sx() +
+    ggplot2::labs(x = "Year", y = "Proportion above threshold") + .th() + ggplot2::theme(legend.position = "right")
   list(indicator = p1, proportion = p2)
 }

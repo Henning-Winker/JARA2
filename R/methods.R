@@ -26,14 +26,8 @@ summary.jara2 <- function(object, ...){
 #' @export
 coef.jara2 <- function(object, ...) stats::setNames(object$pars$median, object$pars$parameter)
 
-#' Default plot of a JARA2 fit
-#'
-#' Trajectory, index fits, OSA residuals and the IUCN plot; combined with patchwork if installed, otherwise a list.
+#' @rdname jaraplot2
 #' @param x a [jara2()] fit
-#' @param ... unused
+#' @param ... passed to [jaraplot2()]
 #' @export
-plot.jara2 <- function(x, ...){
-  ps <- list(jr2plot_trj(x), jr2plot_iucn(x), jr2plot_fits(x), jr2plot_residuals(x))
-  if(requireNamespace("patchwork", quietly = TRUE)) print(patchwork::wrap_plots(ps, ncol = 2)) else for(p in ps) print(p)
-  invisible(ps)
-}
+plot.jara2 <- function(x, ...) jaraplot2(x, ...)

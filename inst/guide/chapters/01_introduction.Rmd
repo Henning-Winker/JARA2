@@ -20,7 +20,7 @@ JARA2 is the next generation. The model and the argument names are those of JARA
 - **Census components.** Several series can observe the same subpopulation (e.g. ground and aerial counts).
 - **Diagnostics.** One-step-ahead (OSA) residuals, runs tests, posterior predictive checks, retrospective analysis
   with Mohn's rho and the retrospective Red List status, and hindcast cross-validation.
-- **Graphics.** ggplot2 (`jr2plot_*()`).
+- **Graphics.** ggplot2 (`jrplot_*()`).
 
 ## Installation
 

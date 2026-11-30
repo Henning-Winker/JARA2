@@ -11,10 +11,14 @@
 #'   \item{`"mixed.trends"`}{as census (one state per index), but the components are relative trends of different
 #'     sites and the population trend is their geometric mean (JARA's `mixed.trends`).}
 #' }
+#' In relative models the anchor index is moved to the first column (as in JARA), so that it is the reference for q.
 #' Zeros are replaced by 0.1 times the index mean (as in JARA) or set to NA (`zeros = "na"`). Leading years without any
 #' observation are dropped.
-#' @param I data.frame(year, index1, index2, ...), or a `build_jara()` object from JARA
-#' @param se optional data.frame(year, se1, se2, ...) of log-scale standard errors with the columns of `I`
+#' @param I indices in any of these formats: a data.frame(year, index1, index2, ...) (JARA and JABBA format); `FLIndices`,
+#'   `FLIndexBiomass` or `FLIndex` (or a list of them; SEs from `index.var`); a JABBA3 data object (`JABBA3::jb3_data()`);
+#'   a JABBA input (`JABBA::build_jabba()`) or a JABBA data list with `cpue` and `se`
+#' @param se optional data.frame(year, se1, se2, ...) of log-scale standard errors with the columns of `I` (ignored when
+#'   `I` carries its own SEs)
 #' @param model.type `"relative"`, `"census"` or `"mixed.trends"`
 #' @param components census only: component (subpopulation) name of each index; default one component per index
 #' @param anchor optional index name(s) whose q is fixed at 1 (one per component)
@@ -31,8 +35,7 @@ jr2_data <- function(I, se = NULL, model.type = c("relative", "census", "mixed.t
                      anchor = NULL, start.year = NA, end.year = NA, se.na = 0.2, zeros = c("replace", "na")){
   if(inherits(I, "jr2data")) return(I)
   model.type <- match.arg(model.type); zeros <- match.arg(zeros)
-  I <- as.data.frame(I)
-  if(!is.null(se)) se <- as.data.frame(se)
+  inp <- .jr2_input(I, se); I <- inp$I; se <- inp$se
   names(I)[1] <- "year"
   if(ncol(I) < 2) stop("I needs a year column and at least one index", call. = FALSE)
   if(!is.null(se)){
@@ -82,6 +85,11 @@ jr2_data <- function(I, se = NULL, model.type = c("relative", "census", "mixed.t
     }
     anc[a[1]] <- TRUE
   }
+  if(model.type == "relative" && !anc[1]){          # anchor (reference) index first, as JARA
+    o <- c(which(anc), which(!anc))
+    M <- M[, o, drop = FALSE]; if(!is.null(S)) S <- S[, o, drop = FALSE]
+    nm <- nm[o]; components <- components[o]; comp <- comp[o]; anc <- anc[o]
+  }
   long <- do.call(rbind, lapply(seq_len(nI), function(i){
     ok <- which(is.finite(M[, i]))
     if(!length(ok)) return(NULL)
@@ -89,7 +97,8 @@ jr2_data <- function(I, se = NULL, model.type = c("relative", "census", "mixed.t
     s[!is.finite(s)] <- se.na
     data.frame(index = nm[i], i = i, t = ok, year = yrs[ok], obs = M[ok, i], se = s)
   }))
-  structure(list(years = yrs, I = data.frame(year = yrs, M, check.names = FALSE),
+  rownames(long) <- NULL
+  structure(list(years = yrs, I = data.frame(year = yrs, M, check.names = FALSE, row.names = NULL),
                  se = if(is.null(S)) NULL else data.frame(year = yrs, `colnames<-`(S, nm), check.names = FALSE),
                  SE.I = !is.null(S), long = long, indices = nm, components = comps, comp = comp, anchor = anc,
                  model.type = model.type), class = "jr2data")
@@ -105,4 +114,37 @@ print.jr2data <- function(x, ...){
                     last = tapply(x$long$year, factor(x$long$index, x$indices), max), row.names = NULL)
   print(tab, row.names = FALSE)
   invisible(x)
+}
+
+# indices and SEs from the supported input formats, as data.frames(year, ...)
+.jr2_input <- function(I, se = NULL){
+  is_fl <- function(x) inherits(x, c("FLIndex", "FLIndexBiomass"))
+  out <- function(I, se){
+    I <- as.data.frame(I, check.names = FALSE)
+    if(!is.null(se)){ se <- as.data.frame(se, check.names = FALSE); if(all(!is.finite(as.matrix(se[, -1])))) se <- NULL }
+    list(I = I, se = se)
+  }
+  if(is_fl(I)) I <- list(index = I)
+  if(inherits(I, "FLIndices") || (is.list(I) && !is.data.frame(I) && length(I) && all(vapply(I, is_fl, TRUE)))){
+    if(!requireNamespace("FLCore", quietly = TRUE)) stop("FLIndices input needs the FLCore package", call. = FALSE)
+    nm <- names(I); if(is.null(nm) || any(nm == "")) nm <- paste0("index", seq_along(I))
+    yrs <- sort(unique(unlist(lapply(I, function(x) as.numeric(dimnames(FLCore::index(x))$year)))))
+    Id <- Sd <- data.frame(year = yrs)
+    for(k in seq_along(I)){
+      x <- I[[k]]; iq <- FLCore::index(x); y <- as.numeric(dimnames(iq)$year)
+      v <- tryCatch(FLCore::index.var(x), error = function(e) NULL)
+      Id[[nm[k]]] <- as.numeric(iq[1, , 1, 1, 1, 1])[match(yrs, y)]
+      Sd[[nm[k]]] <- if(is.null(v) || all(!is.finite(v))) NA_real_ else as.numeric(v[1, , 1, 1, 1, 1])[match(yrs, y)]
+    }
+    return(out(Id, Sd))
+  }
+  if(inherits(I, "jb3data")){                              # JABBA3 data object
+    yrs <- as.numeric(rownames(I$I))
+    return(out(data.frame(year = yrs, I$I, check.names = FALSE), data.frame(year = yrs, I$SE, check.names = FALSE)))
+  }
+  if(is.list(I) && !is.data.frame(I) && !is.null(I$data$cpue))   # JABBA build_jabba() input
+    return(out(I$data$cpue, I$data$se))
+  if(is.list(I) && !is.data.frame(I) && !is.null(I$cpue))        # JABBA data list (cpue, se)
+    return(out(I$cpue, I$se))
+  out(I, se)
 }

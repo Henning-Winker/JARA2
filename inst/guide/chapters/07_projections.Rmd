@@ -20,7 +20,7 @@ mountain zebra, which grew more than 20-fold in protected areas:
 ```{r proj-zebra}
 zeb <- jara2(jrdat$Mountain_zebra$I, model.type = "census", GL = 15, fixed.obsE = 0.1, silent = TRUE)
 zeb$r.prj
-jr2plot_trj(zeb)
+jrplot_poptrj(zeb)
 ```
 
 > **Check.** A3 and A4 rest on the projection, i.e. on the assumption that the recent rate of change continues.

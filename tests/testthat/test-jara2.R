@@ -60,9 +60,15 @@ test_that("retrospective analysis and diagnostics", {
 
 test_that("plots build", {
   f <- fit_skate()
-  for(p in list(jr2plot_indices(f), jr2plot_fits(f), jr2plot_trj(f), jr2plot_iucn(f), jr2plot_changes(f),
-                jr2plot_residuals(f), jr2plot_runs(f), jr2plot_ppc(f), jr2plot_jointindex(f)))
+  for(p in list(jrplot_indices(f), jrplot_poptrj(f), jrplot_iucn(f), jrplot_changes(f), jrplot_rate(f),
+                jrplot_procdev(f), jrplot_criteria(f), jrplot_rolling(f),
+                # JABBA3 plots through the jb3trend view
+                jrplot_fits(f), jrplot_logfits(f), jrplot_trjfit(f), jrplot_residuals(f), jrplot_runstest(f), jrplot_PPC(f),
+                jrplot_jointindex(f), jrplot_q(f), jrplot_indexcor(f), jrplot_noise(f)))
     expect_s3_class(p, "ggplot")
+  expect_s3_class(jaraplot2(f), "patchwork")
+  expect_equal(nrow(jr_qtable(f)), length(f$indices))
+  expect_s3_class(jr2_as_jb3trend(f), "jb3trend")
 })
 
 test_that("mixed-trend joint indicator", {
@@ -72,5 +78,26 @@ test_that("mixed-trend joint indicator", {
   m1 <- jr2_mixed(f, threshold = c(5, 10), coverage = "observed")
   expect_true(all(m1$prop$mu >= 0 & m1$prop$mu <= 1))
   expect_gt(mean(m1$trj$uci - m1$trj$lci), mean(m0$trj$uci - m0$trj$lci))
-  expect_type(jr2plot_mixed(m1, ref = 10), "list")
+  expect_type(jrplot_mixed(m1, ref = 10), "list")
+})
+
+test_that("inputs: data.frame, JABBA data list, jb3_data, build_jabba-like, FLIndices", {
+  s <- jrdat$Yellowspot_skate
+  d0 <- jr2_data(s$I, s$SE)
+  d1 <- jr2_data(list(cpue = s$I, se = s$SE))
+  expect_equal(d0$long, d1$long)
+  d2 <- jr2_data(list(data = list(cpue = s$I, se = s$SE), jagsdata = list()))
+  expect_equal(d0$long, d2$long)
+  catch <- data.frame(year = s$I[, 1], catch = 1)
+  jd <- JABBA3::jb3_data(catch, s$I, s$SE)
+  d3 <- jr2_data(jd)
+  expect_equal(d0$long[, c("index", "year", "obs", "se")], d3$long[, c("index", "year", "obs", "se")])
+  skip_if_not_installed("FLCore")
+  fl <- FLCore::FLIndices(lapply(names(s$I)[-1], function(v){
+    ok <- is.finite(s$I[[v]])
+    x <- FLCore::FLIndexBiomass(index = FLCore::FLQuant(s$I[[v]][ok], dimnames = list(age = "all", year = s$I[ok, 1])))
+    FLCore::index.var(x) <- FLCore::FLQuant(s$SE[[v]][ok], dimnames = list(age = "all", year = s$I[ok, 1])); x }))
+  names(fl) <- names(s$I)[-1]
+  d4 <- jr2_data(fl)
+  expect_equal(d0$long[, c("index", "year", "obs", "se")], d4$long[, c("index", "year", "obs", "se")])
 })

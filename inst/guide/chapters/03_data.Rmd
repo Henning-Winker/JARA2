@@ -1,7 +1,30 @@
 # Data
 
-Indices go in as a data frame with the year in the first column and one column per series; standard errors (log
-scale, i.e. CVs) in a data frame of the same layout. Missing values are `NA`.
+## Input formats
+
+`jara2()` and `jr2_data()` take the indices in any of these formats:
+
+| Input | Example |
+|---|---|
+| data frames (JARA and JABBA format): `I` = data.frame(year, index1, ...), `se` = log-scale SEs in the same layout | `jara2(I, se, GL = 12)` |
+| `FLIndices` (or `FLIndexBiomass`, `FLIndex`, or a list of them); SEs from `index.var` | `jara2(indices, GL = 12)` |
+| a JABBA3 data object | `jara2(JABBA3::jb3_data(catch, I, se), GL = 12)` |
+| a JABBA input or JABBA data list | `jara2(build_jabba(...))`, `jara2(iccat$bet)` (list with `cpue` and `se`) |
+| a JARA input | `jara2(JARA::build_jara(...))` (all settings converted, see [Moving from JARA](#moving-from-jara)) |
+
+So the indices of a JABBA or JABBA3 assessment go straight into a Red List trend analysis, e.g. with the ICCAT
+examples of JABBA3:
+
+```{r data-jabba3}
+data(iccat, package = "JABBA3")
+bum <- jara2(iccat$bum, GL = 7.3, silent = TRUE)    # blue marlin CPUE indices and SEs
+bum$iucn$table[1, c("criterion", "change", "lci", "uci", "VU", "LC", "status")]
+```
+
+## Data frames
+
+Indices as a data frame with the year in the first column and one column per series; standard errors (log scale,
+i.e. CVs) in a data frame of the same layout. Missing values are `NA`.
 
 ```{r data-head}
 head(skate$I)
@@ -14,7 +37,7 @@ to set components:
 ```{r data-jr2}
 d <- jr2_data(skate$I, skate$SE)
 d
-jr2plot_indices(d)
+jrplot_indices(d)
 ```
 
 ## Model types
@@ -25,7 +48,8 @@ jr2plot_indices(d)
 | `"census"` | absolute counts of subpopulations (colonies, reserves, areas) | the sum of the subpopulations |
 | `"mixed.trends"` | relative trends of different sites | the geometric mean of the site trends |
 
-For relative indices the anchor is the series with the earliest observation; set it with `anchor = "name"`.
+For relative indices the anchor (reference, q = 1) is the series with the earliest observation, moved to the first
+column as in JARA; set it with `anchor = "name"`.
 
 ## Census components
 

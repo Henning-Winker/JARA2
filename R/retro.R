@@ -14,7 +14,7 @@
 #' fit <- jara2(jrdat$Yellowspot_skate$I, jrdat$Yellowspot_skate$SE, GL = 12, silent = TRUE)
 #' rt <- jr2_retro(fit, 1:5)
 #' rt$rho
-#' jr2plot_retro(rt)
+#' jrplot_retro(rt)
 #' }
 #' @export
 jr2_retro <- function(fit, peels = 1:5, ndraws = 1000){

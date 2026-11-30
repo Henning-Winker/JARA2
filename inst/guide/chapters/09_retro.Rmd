@@ -11,14 +11,14 @@ rt
 ```
 
 ```{r retro-plot}
-jr2plot_retro(rt)
+jrplot_retro(rt)
 ```
 
 The Red List status by terminal year shows whether the assessment would have been the same with the data of earlier
 years:
 
 ```{r retro-iucn, fig.height = 4}
-jr2plot_retroiucn(rt)
+jrplot_retroiucn(rt)
 ```
 
 > **Check.** |Mohn's rho| above about 0.2 or a status that changes with one or two years of data means the

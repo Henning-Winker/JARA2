@@ -12,7 +12,7 @@ set-up is specified in JARA2.
 | Oceanic sharks and rays (Pacoureau et al. 2021) | 57 abundance series, 18 species | relative, one fit per series, aggregated | `jara2()` per series; `fit$rates` |
 | Global chondrichthyan reassessment (Dulvy et al. 2021) | abundance series of 111 mainly temperate, wide-ranging species | relative, one fit per species | `jara2()` per species; `fit$iucn` |
 | Southwest Indian Ocean endemics (Pollom et al. 2024) | South African west and south coast survey indices | relative; change over 3 GL as decision support | `model.type = "relative"` (cf. `jrdat$Yellowspot_skate`) |
-| Coastal sharks (Pacoureau et al. 2023) | US Atlantic indices | time block at 1993 | `timeblock = 1993`; `jr2plot_timeblock()` |
+| Coastal sharks (Pacoureau et al. 2023) | US Atlantic indices | time block at 1993 | `timeblock = 1993`; `jrplot_timeblock()` |
 | North Sea fishes (Grüss et al. 2024) | VAST survey indices with SEs | relative, VAST uncertainty propagated | `se` from VAST; `jr2_jointindex()` |
 | CFP stock status indicators (STECF 2022) | F/FMSY and SSB series of many stocks | mixed trends, bootstrapped across stocks | `model.type = "mixed.trends"` + `jr2_mixed()` |
 | Northeast Atlantic rebuilding (Winker et al. 2026) | F/FMSY and B/BMSY of 73 ICES stocks | mixed trends; proportion of stocks above reference points | `jr2_mixed(threshold = c(0.8, 1))` |
@@ -31,7 +31,7 @@ summary(gan)$annual.change.pct
 
 For the African penguin, the overall decline was deconstructed in space and time by refitting to regional subsets of
 the colonies and to subperiods. In JARA2, subset the columns of `I` (regions) or use `start.year` / `end.year`
-(periods); `jr2plot_components()` shows the colony trajectories.
+(periods); `jrplot_components()` shows the colony trajectories.
 
 ## Regional indices of wide-ranging species
 
@@ -77,7 +77,7 @@ coastal sharks was estimated separately before and after 1993:
 ```{r app-tb, eval = FALSE}
 fit <- jara2(I, se, GL = GL, timeblock = 1993)
 fit$pars[grepl("^mu", fit$pars$parameter), ]    # rate before and after 1993
-jr2plot_timeblock(fit)
+jrplot_timeblock(fit)
 mean(fit$draws$mu[, 2] > fit$draws$mu[, 1])     # probability that the rate increased
 ```
 
@@ -104,7 +104,7 @@ fit <- jara2(I, se, model.type = "mixed.trends", GL = 5, criteria = "A2")
 mx  <- jr2_mixed(fit, scale = "geomean", bootstrap = TRUE, coverage = "observed", threshold = c(0.8, 1))
 mx$trj       # joint B/BMSY with credible interval
 mx$prop      # proportion of stocks above 0.8 and 1 BMSY
-jr2plot_mixed(mx, ref = 1)
+jrplot_mixed(mx, ref = 1)
 ```
 
 `coverage = "observed"` uses a stock only in the years it was assessed; `"all"` uses the state-space predictions for

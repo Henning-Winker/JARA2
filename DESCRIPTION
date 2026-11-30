@@ -14,25 +14,31 @@ Description: The next generation of 'JARA' (Just Another Red-list Assessment).
     probabilities of the IUCN Red List categories under criteria A1 to A4, with
     uncertainty in the generation length carried through. Includes projections,
     one-step-ahead residuals, retrospective analysis and hindcast cross-validation,
-    'ggplot2' graphics, and a converter for 'JARA' inputs, so existing scripts
+    graphics shared with 'JABBA3', inputs as data frames, 'FLIndices' or
+    'JABBA' objects, and a converter for 'JARA' inputs, so existing scripts
     continue to run.
 License: EUPL (>= 1.2)
 Encoding: UTF-8
 Depends:
     R (>= 4.1)
 Imports:
+    JABBA3,
     RTMB,
     ggplot2,
+    patchwork,
     stats,
     utils
 Suggests:
+    FLCore,
     tmbstan,
     rstan,
-    patchwork,
     randtests,
     testthat (>= 3.0.0)
-URL: https://github.com/Henning-Winker/JARA
-BugReports: https://github.com/Henning-Winker/JARA/issues
+Remotes:
+    Henning-Winker/JABBA3
+Additional_repositories: https://henning-winker.r-universe.dev
+URL: https://github.com/Henning-Winker/JARA2, https://henning-winker.github.io/JARA2/
+BugReports: https://github.com/Henning-Winker/JARA2/issues
 LazyData: true
 Roxygen: list(markdown = TRUE)
 Config/testthat/edition: 3

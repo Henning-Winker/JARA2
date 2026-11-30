@@ -103,11 +103,10 @@ jr2_iucn <- function(fit, criteria = c("A2", "A1", "A3", "A4"), GL = NULL, NT = 
   criteria <- match.arg(criteria, c("A1", "A2", "A3", "A4"), several.ok = TRUE)
   st <- fit$settings; cr <- st$credibility
   GLd <- if(is.null(GL)) fit$GLdraws else fit$GLdraws/fit$GL*GL
-  W <- if(identical(st$window, "jara")) pmax(round(3*GLd), st$min.yrs) - 1 else pmax(3*GLd, st$min.yrs)
-  L <- fit$draws$logN; if(st$smooth == "jara") L <- .smooth3(L)
-  y0 <- min(fit$pyr); first <- min(fit$yr); last <- max(fit$yr); ylast <- max(fit$pyr)
-  pos <- function(y) y - y0 + 1
-  chg <- function(s, e) 100*(exp(.interp(L, pos(e)) - .interp(L, pos(s))) - 1)
+  W <- .jr2_W(fit, GLd)
+  L <- .jr2_L(fit)
+  first <- min(fit$yr); last <- max(fit$yr); ylast <- max(fit$pyr)
+  chg <- function(s, e) .jr2_chg(fit, L, s, e)
   out <- list(); tab <- NULL
   for(cn in criteria){
     if(cn %in% c("A1", "A2")){ e <- pmax(last, first + W); s <- e - W }
@@ -161,4 +160,38 @@ iucn_estimators <- function(I, GL = 10, criteria = "A2"){
        reg.pr = data.frame(yr = d$yr, yobs = d$y, yhat = pr),
        change = data.frame(p2 = p2c, reg = regc),
        status = data.frame(p2 = assign_iucn(p2c, criteria), reg = assign_iucn(regc, criteria)))
+}
+
+# assessment window per draw
+.jr2_W <- function(fit, GLd = fit$GLdraws){
+  st <- fit$settings
+  if(identical(st$window, "jara")) pmax(round(3*GLd), st$min.yrs) - 1 else pmax(3*GLd, st$min.yrs)
+}
+# log abundance draws used for the change (smoothed as set in the fit)
+.jr2_L <- function(fit){ L <- fit$draws$logN; if(fit$settings$smooth == "jara") L <- .smooth3(L); L }
+# % change between (fractional) years s and e, per draw
+.jr2_chg <- function(fit, L, s, e){ y0 <- min(fit$pyr); 100*(exp(.interp(L, e - y0 + 1) - .interp(L, s - y0 + 1)) - 1) }
+
+#' Change over the assessment window by end year
+#'
+#' The posterior of the change over the preceding \eqn{W = \max(3 GL, 10)} years for every possible end year, from the
+#' first year a full window is available to W years after the last data year (end years after the last data year use
+#' the projection). This shows A2 (end = last data year), A3 (start = last data year) and every A4 window in one
+#' view, and how the assessment would have looked in earlier years given the full series.
+#' @param fit a [jara2()] fit
+#' @param criterion IUCN criterion for the category probabilities
+#' @return data.frame(end, start, change, lci, uci, projected, category probabilities)
+#' @export
+jr2_rolling <- function(fit, criterion = "A2"){
+  st <- fit$settings; cr <- st$credibility
+  W <- .jr2_W(fit); L <- .jr2_L(fit)
+  first <- min(fit$yr); last <- max(fit$yr)
+  Wm <- stats::median(W)
+  ends <- seq(ceiling(first + Wm), floor(min(max(fit$pyr) - 1, last + min(Wm, st$max.future))))
+  do.call(rbind, lapply(ends, function(e){
+    s <- e - W; x <- .jr2_chg(fit, L, s, rep(e, length(W))); x[s < first - 1e-8] <- NA
+    q <- .qs(x, cr)
+    data.frame(end = e, start = e - Wm, change = q[2], lci = q[1], uci = q[3], projected = e > last,
+               t(iucn_probs(x, criterion)), check.names = FALSE)
+  }))
 }

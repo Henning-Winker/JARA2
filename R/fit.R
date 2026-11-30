@@ -19,7 +19,8 @@
 #' **Generation length.** `GL.cv` > 0 gives the GL a lognormal distribution; each posterior draw gets its own GL, so
 #' the uncertainty in GL is carried into the 3-GL window and the category probabilities. The window is at least
 #' `min.yrs` (IUCN: 10 years) long.
-#' @param I data.frame(year, index1, ...), a [jr2_data()] object, or a JARA `build_jara()` object
+#' @param I indices: a data.frame(year, index1, ...), `FLIndices`, a JABBA or JABBA3 input (see [jr2_data()]), a
+#'   [jr2_data()] object, or a JARA `build_jara()` object
 #' @param se optional data.frame of log-scale SEs (same layout as `I`)
 #' @param model.type `"relative"`, `"census"` or `"mixed.trends"` (see [jr2_data()])
 #' @param GL generation length (years). Default as JARA: floor((n.years - 3)/3), with a warning
@@ -64,7 +65,7 @@
 #' data(jrdat)
 #' fit <- jara2(jrdat$Yellowspot_skate$I, jrdat$Yellowspot_skate$SE, GL = 12)
 #' fit
-#' jr2plot_iucn(fit)
+#' jrplot_iucn(fit)
 #' @export
 jara2 <- function(I, se = NULL, model.type = c("relative", "census", "mixed.trends"), GL = NULL, GL.cv = 0,
                   components = NULL, assessment = "Unnamed", scenario = "s1", start.year = NA, end.year = NA,
@@ -75,7 +76,7 @@ jara2 <- function(I, se = NULL, model.type = c("relative", "census", "mixed.tren
                   ndraws = 2000, nuts = list(), credibility = 0.95, criteria = c("A2", "A1", "A3", "A4"),
                   min.yrs = 10, max.future = 100, window = c("iucn", "jara"), smooth = c("jara", "none"), osa = TRUE, seed = 1, silent = FALSE){
   args <- mget(names(formals(sys.function())), envir = environment())
-  if(is.list(I) && !is.data.frame(I) && !is.null(I$jagsdata)){
+  if(is.list(I) && !is.data.frame(I) && !is.null(I$jagsdata) && !is.null(I$data$I)){   # JARA build_jara() input
     given <- setdiff(names(match.call())[-1], "I")
     return(do.call(jara2, utils::modifyList(jarainput2jara2(I, run = FALSE), args[given])))
   }
@@ -180,7 +181,7 @@ jara2 <- function(I, se = NULL, model.type = c("relative", "census", "mixed.tren
                        ", pdHess ", conv$pdHess, call. = FALSE)
   fit <- structure(list(assessment = assessment, scenario = scenario, model.type = model.type, data = d,
                         yr = yrs, pyr = pyrs, n = n, npy = npy, indices = d$indices, components = d$components,
-                        GL = GL, GL.cv = GL.cv, obj = obj, opt = opt, sdr = sdr, convergence = conv, engine = engine,
+                        GL = GL, GL.cv = GL.cv, dat = dat, obj = obj, opt = opt, sdr = sdr, convergence = conv, engine = engine,
                         settings = list(fixed.obsE = fixed.obsE, variance.weighting = variance.weighting, vset = vset,
                                         sigma.proc.fixed = sigma.proc.fixed, sigma.proc = sigma.proc, rho = rho,
                                         bias.correct = bias.correct, timeblock = tb, proj.mod = proj.mod, theta = theta,

@@ -24,21 +24,21 @@ fit <- jara2(jrdat$Yellowspot_skate$I, jrdat$Yellowspot_skate$SE, GL = 12)
 fit                    # parameters and IUCN table (A1-A4)
 plot(fit)              # trajectory, IUCN plot, index fits, OSA residuals
 
-jr2plot_iucn(fit)      # posterior of the change over 3 GL on the IUCN bands
-jr2plot_trj(fit)       # population trajectory with projection and GL marks
-jr2plot_fits(fit)      # fits to each index
-jr2plot_runs(fit)      # runs tests on OSA residuals
+jrplot_iucn(fit)       # posterior of the change over 3 GL on the IUCN bands
+jrplot_poptrj(fit)     # population trajectory with projection and GL marks
+jrplot_fits(fit)       # fits to each index
+jrplot_runstest(fit)   # runs tests on OSA residuals
 
 # census counts by colony, summed to the total population
 peng <- jara2(jrdat$Afr_penguin$I, model.type = "census", GL = 9.9, fixed.obsE = 0.1)
-jr2plot_components(peng)
+jrplot_components(peng)
 
 # uncertainty in generation length carried into the 3-GL window
 fit_gl <- jara2(jrdat$Yellowspot_skate$I, jrdat$Yellowspot_skate$SE, GL = 12, GL.cv = 0.2)
 
 # retrospective analysis, Mohn's rho and hindcast cross-validation (MASE)
 rt <- jr2_retro(fit, peels = 1:5)
-jr2plot_retro(rt); jr2plot_retroiucn(rt)
+jrplot_retro(rt); jrplot_retroiucn(rt)
 
 # full posterior with NUTS
 fit_nuts <- jara2(jrdat$Yellowspot_skate$I, jrdat$Yellowspot_skate$SE, GL = 12, engine = "nuts")
@@ -59,25 +59,24 @@ fit_nuts <- jara2(jrdat$Yellowspot_skate$I, jrdat$Yellowspot_skate$SE, GL = 12, 
 | Status rule | most probable category | `"max"` (JARA), `"median"` or `"cumulative"` (`jr2_iucn(rule = )`) |
 | Residuals | log residuals, runs test | one-step-ahead (OSA) residuals by default, runs test, PPC |
 | Retrospective | `jara_hindcast()` | `jr2_retro()`: Mohn's rho, retrospective IUCN, hindcast MASE |
-| Graphics | base R | ggplot2 |
+| Graphics | base R | ggplot2, shared with JABBA3 (same `jrplot_*` names as JARA) |
 | Priors | gamma(0.001, 0.001) on precisions | weak lognormal priors on the SDs (`jr2_priors()`) |
+
+## Inputs and graphics shared with JABBA3
+
+- **Inputs:** data frames (JARA and JABBA format), `FLIndices`, JABBA3 data objects (`jb3_data()`), JABBA inputs
+  (`build_jabba()`) and JARA inputs (`build_jara()`) all go straight into `jara2()`.
+- **Graphics:** JARA2 imports [JABBA3](https://github.com/Henning-Winker/JABBA3). The index and trend diagnostics keep
+  their JARA names (`jrplot_fits()`, `jrplot_trjfit()`, `jrplot_residuals()`, `jrplot_runstest()`, `jrplot_PPC()`,
+  `jrplot_jointindex()`) and are drawn by the JABBA3 functions (`jbplot_fits()`, ...) on the JARA2 fit seen as a JABBA3
+  trend fit (`jr2_as_jb3trend()`); the Red List plots (`jrplot_poptrj()`, `jrplot_iucn()`, `jrplot_criteria()`,
+  `jrplot_rolling()`, `jrplot_retro()`, ...) use the JABBA3 theme and colours. `plot(fit)` is a 3 x 3 summary panel as in
+  JABBA3.
 
 ## Moving from JARA
 
-Arguments keep their JARA names, and `jara2()` replaces `build_jara()` + `fit_jara()`:
-
-| JARA | JARA2 |
-|---|---|
-| `build_jara(I, se, model.type, GL, fixed.obsE, variance.weighting, sigma.proc.fixed, timeblock, proj.mod, pk.prior, pk.yr, pk.i, proj.r, proj.stoch)` + `fit_jara()` | `jara2()` with the same arguments |
-| `fit_jara(build_jara(...))` | `jarainput2jara2(build_jara(...))` or `jara2(build_jara(...))` |
-| `iucn(fit)`, `jrplot_iucn()` | `fit$iucn`, `jr2_iucn()`, `jr2plot_iucn()` |
-| `jara_hindcast()`, `jrplot_retrobias()`, `jrplot_retroiucn()` | `jr2_retro()`, `jr2plot_retro()`, `jr2plot_retroiucn()` |
-| `jrplot_fits()`, `jrplot_logfits()` | `jr2plot_fits()`, `jr2plot_fits(log = TRUE)` |
-| `jrplot_poptrj()`, `jrplot_trjfit()` | `jr2plot_trj()`, `jr2plot_components()` |
-| `jrplot_changes()`, `jrplot_timeblock()`, `jrplot_PPC()` | `jr2plot_changes()`, `jr2plot_timeblock()`, `jr2plot_ppc()` |
-| `jrplot_residuals()`, `jrplot_runstest()`, `jr_runs()` | `jr2plot_residuals()`, `jr2plot_runs()`, `jr2_diags()`, `jr_runs()` |
-| `jointindex()`, `jrplot_jointindex()` | `jr2_jointindex()`, `jr2plot_jointindex()` |
-| `fit$posteriors$pop.change`, `fit$trj`, `fit$fits`, `fit$pars` | same slots |
+`jara2()` replaces `build_jara()` + `fit_jara()` with the same arguments, `jara2(build_jara(...))` converts an existing
+JARA input, and the plot functions keep their JARA names. See the [user guide](https://henning-winker.github.io/JARA2/).
 
 ## Validation against JARA 1.1.3 (JAGS)
 

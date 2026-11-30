@@ -1,15 +1,25 @@
 # Diagnostics
 
+The index and trend diagnostics are the JABBA3 functions: `jrplot_fits()`, `jrplot_residuals()`,
+`jrplot_runstest()`, `jrplot_PPC()`, `jrplot_jointindex()`, `jrplot_q()`, `jrplot_indexcor()` and `jrplot_noise()`
+call `jbplot_fits()`, `jbplot_residuals()` and so on, on the JARA2 fit seen as a JABBA3 trend fit
+(`jr2_as_jb3trend()`). JARA2 and JABBA3 graphics are therefore the same, and any JABBA3 trend tool can be applied:
+
+```{r diag-jb3, eval = FALSE}
+tr <- jr2_as_jb3trend(fit)
+JABBA3::jbplot_trend(tr)
+```
+
 ## Fits
 
 Observations with their 95% posterior predictive intervals (grey bars), and the expected index with its credible
 interval:
 
 ```{r diag-fits, fig.height = 5}
-jr2plot_fits(fit)
+jrplot_fits(fit)
 ```
 
-`jr2plot_fits(fit, log = TRUE)` shows the fits on the log scale.
+`jrplot_fits(fit, log = TRUE)` shows the fits on the log scale.
 
 ## Residuals
 
@@ -19,7 +29,7 @@ patterns are not hidden by the smoothing of the state (Thygesen et al. 2017). `t
 residuals.
 
 ```{r diag-res}
-jr2plot_residuals(fit)
+jrplot_residuals(fit)
 ```
 
 ## Runs tests
@@ -28,7 +38,7 @@ The runs test checks for non-random runs of positive or negative residuals; the 
 (green: passed, red: failed):
 
 ```{r diag-runs, fig.height = 5}
-jr2plot_runs(fit)
+jrplot_runstest(fit)
 jr2_diags(fit)
 ```
 
@@ -38,7 +48,7 @@ The discrepancy of the observed data against that of data replicated from the po
 or 1 indicate lack of fit:
 
 ```{r diag-ppc, fig.height = 5}
-jr2plot_ppc(fit)
+jrplot_PPC(fit)
 ```
 
 ## Joint index
@@ -47,8 +57,19 @@ The precision-weighted mean of the q-scaled indices for each year, next to the t
 passed to an assessment model as a single index with its log-SE.
 
 ```{r diag-ji}
-jr2plot_jointindex(fit)
+jrplot_jointindex(fit)
 head(jr2_jointindex(fit))
+```
+
+## Catchability and index conflicts
+
+Catchability of each index relative to the reference (first) index, and the correlation of the log indices over
+shared years:
+
+```{r diag-q}
+jr_qtable(fit, digits = 3)
+jrplot_q(fit)
+jrplot_indexcor(fit)
 ```
 
 ## Annual rates of change
@@ -56,5 +77,5 @@ head(jr2_jointindex(fit))
 Posterior of the annual rate of change over all years and the last 1, 2 and 3 GL:
 
 ```{r diag-changes}
-jr2plot_changes(fit)
+jrplot_changes(fit)
 ```

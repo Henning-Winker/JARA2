@@ -93,6 +93,10 @@
     q <- apply(matrix(Z, nrow(dr$logq)), 2, .qs, cr = cr)
     data.frame(name = d$indices[i], year = yrs[tt], hat = q[2, ], lci = q[1, ], uci = q[3, ])
   }))
+  # observation table in the JABBA3 format (used by the jbplot_* index plots through jr2_as_jb3trend())
+  fit$index <- data.frame(index = fits$name, year = fits$year, obs = fits$obs, hat = fits$hat, lci = fits$lci, uci = fits$uci,
+                          sd = fits$obs.err, ppd_lci = fits$lpp, ppd_uci = fits$upp, residual = fits$residual,
+                          std.residual = fits$std.residual, osa = fits$osa, se = fits$se)
   nobs <- nrow(fits)
   fit$stats <- data.frame(statistic = c("Nobs", "RMSE", "nll"),
                           value = c(nobs, round(100*sqrt(sum(fits$residual^2)/max(nobs - 1, 1)), 1), round(fit$opt$objective, 2)))

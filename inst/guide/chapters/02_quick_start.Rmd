@@ -18,16 +18,24 @@ The population trajectory with the 1, 2 and 3 GL marks back from the last year (
 needed to complete the 3-GL window of this 29-year series):
 
 ```{r qs-trj}
-jr2plot_trj(fit)
+jrplot_poptrj(fit)
 ```
 
 The posterior of the change over 3 GL against the IUCN thresholds:
 
 ```{r qs-iucn, fig.height = 4}
-jr2plot_iucn(fit)
+jrplot_iucn(fit)
 ```
 
-`plot(fit)` combines the trajectory, the IUCN plot, the index fits and the residuals.
+`plot(fit)` gives the summary panel (`jaraplot2()`, the counterpart of JABBA3's `plot()`): the trajectory with the
+q-scaled indices, the annual rate of change, the rate-of-change posteriors, the IUCN plot, the category probabilities
+under A1-A4, the change over 3 GL by end year, the process deviations, the OSA residuals and the joint index:
+
+```{r qs-plot, fig.width = 13, fig.height = 10.5}
+plot(fit)
+```
+
+Panels can be chosen, e.g. `jaraplot2(fit, panels = c("poptrj", "iucn", "criteria", "rolling"))`.
 
 > **Checks.** Before using the result: (i) `fit$convergence$ok` is `TRUE`; (ii) the fits and residuals show no
 > pattern ([Diagnostics](#diagnostics)); (iii) the retrospective status is stable ([Retrospective analysis](#retrospective-analysis)).

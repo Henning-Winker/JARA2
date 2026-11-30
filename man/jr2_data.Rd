@@ -17,9 +17,12 @@ jr2_data(
 )
 }
 \arguments{
-\item{I}{data.frame(year, index1, index2, ...), or a \code{build_jara()} object from JARA}
+\item{I}{indices in any of these formats: a data.frame(year, index1, index2, ...) (JARA and JABBA format); \code{FLIndices},
+\code{FLIndexBiomass} or \code{FLIndex} (or a list of them; SEs from \code{index.var}); a JABBA3 data object (\code{JABBA3::jb3_data()});
+a JABBA input (\code{JABBA::build_jabba()}) or a JABBA data list with \code{cpue} and \code{se}}
 
-\item{se}{optional data.frame(year, se1, se2, ...) of log-scale standard errors with the columns of \code{I}}
+\item{se}{optional data.frame(year, se1, se2, ...) of log-scale standard errors with the columns of \code{I} (ignored when
+\code{I} carries its own SEs)}
 
 \item{model.type}{\code{"relative"}, \code{"census"} or \code{"mixed.trends"}}
 
@@ -48,6 +51,7 @@ series of a component is the absolute count (q = 1), the others get a q.}
 \item{\code{"mixed.trends"}}{as census (one state per index), but the components are relative trends of different
 sites and the population trend is their geometric mean (JARA's \code{mixed.trends}).}
 }
+In relative models the anchor index is moved to the first column (as in JARA), so that it is the reference for q.
 Zeros are replaced by 0.1 times the index mean (as in JARA) or set to NA (\code{zeros = "na"}). Leading years without any
 observation are dropped.
 }

@@ -53,6 +53,6 @@ data(jrdat)
 # census counts used here only to illustrate; mixed.trends fits use q = 1 indicator series
 f <- jara2(jrdat$Cape_gannet$I, model.type = "mixed.trends", GL = 18.3, fixed.obsE = 0.1, silent = TRUE)
 mx <- jr2_mixed(f, threshold = 10)
-jr2plot_mixed(mx)
+jrplot_mixed(mx)
 }
 }
