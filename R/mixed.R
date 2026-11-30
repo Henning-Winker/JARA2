@@ -13,18 +13,22 @@
 #' year, so later missing years are still filled by the state-space predictions.
 #' With `threshold` the function also returns the proportion of components above the threshold (e.g. the proportion
 #' of stocks with B/BMSY > 1, or with F/FMSY > 1).
-#' @param fit a [jara2()] fit with more than one component
+#' @param fit a [jara2()] fit with more than one component, or a named list of fits (runs, e.g. one per quantity:
+#'   `list("F/Fmsy" = fitf, "B/Bmsy" = fitb)`); `threshold`, `direction`, `scale` and `coverage` can then be given per run
+#'   (vectors or lists, recycled)
 #' @param scale `"geomean"` (default), `"mean"` or `"median"` across components
 #' @param bootstrap resample components in each draw
 #' @param coverage `"all"` or `"observed"` (see Details)
 #' @param backcast.na optional year: components enter the indicator before this year only from their first observation
-#' @param threshold optional value(s); proportion of components above each
+#' @param threshold optional value(s); proportion of components above (or below) each
+#' @param direction `"above"` (e.g. B > BMSY) or `"below"` (e.g. F < FMSY): the side of `threshold` whose proportion is
+#'   returned
 #' @param years years to return (default the data years)
 #' @param seed random seed for the bootstrap
-#' @return list of class `jr2mixed`: `trj` (joint indicator by year: median, credible interval `lci`-`uci`, 50\%
+#' @return for one fit, a list of class `jr2mixed`: `trj` (joint indicator by year: median, credible interval `lci`-`uci`, 50\%
 #'   interval `l50`-`u50`, number of components `n`, and `obs`, the indicator of the observations of that year), `prop`
 #'   (proportion above each threshold, with the observed proportion `obs`, if thresholds are given), and the draws
-#'   (`draws`, `prop.draws`)
+#'   (`draws`, `prop.draws`); for a list of fits, a named list of them (class `jr2mixedlist`) for [jrplot_mixed()]
 #' @examples
 #' \donttest{
 #' data(jrdat)
@@ -35,8 +39,22 @@
 #' }
 #' @export
 jr2_mixed <- function(fit, scale = c("geomean", "mean", "median"), bootstrap = TRUE, coverage = c("all", "observed"),
-                      backcast.na = NULL, threshold = NULL, years = fit$yr, seed = 1){
-  scale <- match.arg(scale); coverage <- match.arg(coverage)
+                      backcast.na = NULL, threshold = NULL, direction = c("above", "below"), years = NULL, seed = 1){
+  if(is.list(fit) && !inherits(fit, "jara2")){            # a named list of fits (runs): one joint indicator per run
+    if(!all(vapply(fit, inherits, TRUE, "jara2"))) stop("fit must be a jara2 fit or a list of jara2 fits", call. = FALSE)
+    nm <- names(fit); if(is.null(nm) || any(nm == "")) stop("give the list of fits names (one per run)", call. = FALSE)
+    if(missing(scale)) scale <- "geomean"
+    if(missing(coverage)) coverage <- "all"
+    if(missing(direction)) direction <- "above"
+    per <- function(x, i) if(is.list(x)) x[[(i - 1) %% length(x) + 1]] else if(length(x)) x[(i - 1) %% length(x) + 1] else NULL
+    out <- lapply(seq_along(fit), function(i)
+      jr2_mixed(fit[[i]], scale = per(scale, i) %||% "geomean", bootstrap = bootstrap, coverage = per(coverage, i) %||% "all",
+                backcast.na = backcast.na, threshold = per(threshold, i), direction = per(direction, i) %||% "above",
+                years = years, seed = seed))
+    return(structure(stats::setNames(out, nm), class = "jr2mixedlist"))
+  }
+  scale <- match.arg(scale); coverage <- match.arg(coverage); direction <- match.arg(direction)
+  if(is.null(years)) years <- fit$yr
   nK <- length(fit$components)
   if(nK < 2) stop("jr2_mixed needs a fit with more than one component", call. = FALSE)
   cr <- fit$settings$credibility
@@ -64,7 +82,8 @@ jr2_mixed <- function(fit, scale = c("geomean", "mean", "median"), bootstrap = T
     ok <- colSums(is.finite(Xj)) > 0
     J[j, ok] <- apply(Xj[, ok, drop = FALSE], 2, agg)
     if(!is.null(threshold)) for(h in seq_along(threshold))
-      P[j, ok, h] <- colMeans(Xj[, ok, drop = FALSE] > threshold[h], na.rm = TRUE)
+      P[j, ok, h] <- colMeans(if(direction == "above") Xj[, ok, drop = FALSE] > threshold[h] else Xj[, ok, drop = FALSE] < threshold[h],
+                              na.rm = TRUE)
   }
   q <- apply(J, 2, .qs, cr = cr)
   q50 <- apply(J, 2, stats::quantile, c(0.25, 0.75), na.rm = TRUE)
@@ -77,56 +96,72 @@ jr2_mixed <- function(fit, scale = c("geomean", "mean", "median"), bootstrap = T
   if(!is.null(threshold)) prop <- do.call(rbind, lapply(seq_along(threshold), function(h){
     qp <- apply(P[, , h, drop = FALSE][, , 1], 2, .qs, cr = cr)
     qp50 <- apply(P[, , h, drop = FALSE][, , 1], 2, stats::quantile, c(0.25, 0.75), na.rm = TRUE)
-    data.frame(threshold = threshold[h], year = years, mu = qp[2, ], lci = qp[1, ], uci = qp[3, ], l50 = qp50[1, ], u50 = qp50[2, ],
-               obs = vapply(years, function(y){ w <- long$year == y; if(any(w)) mean(v[w] > threshold[h]) else NA_real_ }, 0))
+    data.frame(threshold = threshold[h], direction = direction, year = years, mu = qp[2, ], lci = qp[1, ], uci = qp[3, ], l50 = qp50[1, ], u50 = qp50[2, ],
+               obs = vapply(years, function(y){ w <- long$year == y
+                 if(any(w)) mean(if(direction == "above") v[w] > threshold[h] else v[w] < threshold[h]) else NA_real_ }, 0))
   }))
   structure(list(trj = trj, prop = prop, draws = J, prop.draws = P, scale = scale, bootstrap = bootstrap,
-                 coverage = coverage, threshold = threshold, components = fit$components), class = "jr2mixed")
+                 coverage = coverage, threshold = threshold, direction = direction, components = fit$components),
+            class = "jr2mixed")
 }
 
 #' Plot joint indicators
 #'
-#' `jrplot_mixed()`: the joint indicator with its 50\% and outer credible intervals and the observed indicator of each
-#' year (points), and, if thresholds were given, the proportion of components above each threshold. A named list of
-#' [jr2_mixed()] objects (e.g. `list("F/Fmsy" = mf, "B/Bmsy" = mb)`) is drawn in one panel, colour-coded, as the
-#' indicator plots of Winker et al. (2026).
-#' @param mx a [jr2_mixed()] object, or a named list of them
-#' @param ref optional reference line(s) (e.g. 1 for B/BMSY)
-#' @param type `"indicator"`, `"proportion"`, or `"both"` (a list of two ggplots)
+#' `jrplot_mixed()`: the joint indicator of one or several runs (quantities) with its 50\% and outer credible intervals and
+#' the observed values of each year (points), as the indicator plots of Winker et al. (2026). Runs are given as a named
+#' list of [jr2_mixed()] objects, or as the output of `jr2_mixed()` for a list of fits, and are colour-coded.
+#' `type = "median"` plots the joint indicators (e.g. F/FMSY and B/BMSY), `type = "prob"` the proportion of components on
+#' the chosen side of each run's threshold (e.g. F < FMSY and B > BMSY, set by `direction` in [jr2_mixed()]).
+#' @param mx a [jr2_mixed()] object, or a named list of them (runs)
+#' @param type `"median"`, `"prob"`, or `"both"` (a list of two ggplots); `"indicator"` and `"proportion"` are accepted
+#'   as synonyms
+#' @param ref reference line(s) for `type = "median"` (e.g. 1)
 #' @param obs show the observed values
+#' @param cols optional colours, one per run
 #' @param ... unused
 #' @return a ggplot, or a list of two
+#' @examples
+#' \donttest{
+#' data(jrdat)
+#' f <- jara2(jrdat$Cape_gannet$I, model.type = "mixed.trends", GL = 18.3, fixed.obsE = 0.1, silent = TRUE)
+#' mx <- jr2_mixed(list(above = f, below = f), threshold = 10, direction = c("above", "below"))
+#' jrplot_mixed(mx, type = "prob")
+#' }
 #' @export
-jrplot_mixed <- function(mx, ref = NULL, type = c("both", "indicator", "proportion"), obs = TRUE, ...){
-  type <- match.arg(type)
+jrplot_mixed <- function(mx, type = c("both", "median", "prob", "indicator", "proportion"), ref = NULL, obs = TRUE,
+                         cols = NULL, ...){
+  type <- match.arg(type); type <- c(indicator = "median", proportion = "prob")[type] %|na|% type
   ml <- if(inherits(mx, "jr2mixed")) list(Indicator = mx) else mx
-  if(is.null(names(ml))) names(ml) <- paste("Indicator", seq_along(ml))
-  cols <- stats::setNames(if(length(ml) == 1) "black" else JABBA3::jb3cols(length(ml)), names(ml))
-  if(length(ml) == 2) cols[] <- c("black", "darkgreen")
-  one <- function(d, ylab, refl){
-    d$run <- factor(d$run, names(ml))
+  if(is.null(names(ml))) names(ml) <- paste("Run", seq_along(ml))
+  pal <- function(lab) stats::setNames(if(!is.null(cols)) rep_len(cols, length(lab)) else if(length(lab) == 1) "black" else
+    if(length(lab) == 2) c("black", "darkgreen") else if(length(lab) <= 4) c("black", "darkgreen", "darkorange", "blue")[seq_along(lab)]
+    else JABBA3::jb3cols(length(lab)), lab)
+  one <- function(d, ylab, refl, lab){
+    d$run <- factor(d$run, lab); cl <- pal(lab)
     p <- ggplot2::ggplot(d, ggplot2::aes(.data$year, .data$mu, colour = .data$run, fill = .data$run)) +
       ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$lci, ymax = .data$uci), alpha = 0.15, colour = NA) +
       ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$l50, ymax = .data$u50), alpha = 0.25, colour = NA) +
       ggplot2::geom_line(linewidth = 0.6)
     if(obs && "obs" %in% names(d)) p <- p + ggplot2::geom_point(ggplot2::aes(y = .data$obs), shape = 21, fill = "white", size = 1.4)
     if(!is.null(refl)) p <- p + ggplot2::geom_hline(yintercept = refl, linetype = 2, colour = "grey30")
-    p + ggplot2::scale_colour_manual(values = cols, name = NULL) + ggplot2::scale_fill_manual(values = cols, name = NULL) +
+    p + ggplot2::scale_colour_manual(values = cl, name = NULL) + ggplot2::scale_fill_manual(values = cl, name = NULL) +
       ggplot2::expand_limits(y = 0) + .sx() + ggplot2::labs(x = "Year", y = ylab) + .th() + ggplot2::theme(legend.position = "right")
   }
   p1 <- p2 <- NULL
-  if(type != "proportion")
+  if(type != "prob")
     p1 <- one(do.call(rbind, lapply(names(ml), function(n) data.frame(run = n, ml[[n]]$trj))),
-              if(length(ml) == 1) paste0("Joint indicator (", ml[[1]]$scale, ")") else "Ratio", ref)
-  if(type != "indicator" && all(vapply(ml, function(m) !is.null(m$prop), TRUE))){
-    pd <- do.call(rbind, lapply(names(ml), function(n){ pr <- ml[[n]]$prop
-      data.frame(run = if(length(unique(pr$threshold)) > 1) paste0(n, " > ", pr$threshold) else n, pr) }))
-    ml2 <- unique(pd$run); cols <- stats::setNames(if(length(ml2) == 2) c("black", "darkgreen") else
-      if(length(ml2) == 1) "black" else JABBA3::jb3cols(length(ml2)), ml2)
-    ml <- stats::setNames(vector("list", length(ml2)), ml2)
-    p2 <- one(pd, "Proportion above threshold", c(0.25, 0.5, 0.75)) + ggplot2::scale_y_continuous(limits = c(0, 1))
+              if(length(ml) == 1) paste0("Joint indicator (", ml[[1]]$scale, ")") else "Ratio", ref, names(ml))
+  hasp <- vapply(ml, function(m) !is.null(m$prop), TRUE)
+  if(type == "prob" && !any(hasp)) stop("no thresholds: use jr2_mixed(threshold = )", call. = FALSE)
+  if(type != "median" && any(hasp)){
+    pd <- do.call(rbind, lapply(names(ml)[hasp], function(n){ pr <- ml[[n]]$prop
+      data.frame(run = paste0(n, ifelse(pr$direction == "below", " < ", " > "), pr$threshold), pr) }))
+    p2 <- one(pd, "Proportion", c(0.25, 0.5, 0.75), unique(pd$run)) + ggplot2::scale_y_continuous(limits = c(0, 1))
   }
-  if(type == "indicator") return(p1)
-  if(type == "proportion") return(p2)
-  if(is.null(p2)) p1 else list(indicator = p1, proportion = p2)
+  if(type == "median") return(p1)
+  if(type == "prob") return(p2)
+  if(is.null(p2)) p1 else list(median = p1, prob = p2)
 }
+
+`%|na|%` <- function(a, b) if(is.na(a)) b else unname(a)
+`%||%` <- function(a, b) if(is.null(a)) b else a

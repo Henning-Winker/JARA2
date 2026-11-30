@@ -96,44 +96,47 @@ a bootstrap across stocks. Winker et al. (2026) used the same approach for the j
 B/BMSY of 73 ICES stocks, and for the proportion of stocks above BMSY.
 
 In JARA2, fit the indicator series with `model.type = "mixed.trends"` (each series its own state, q = 1, so the
-states stay on the indicator scale) and combine them with `jr2_mixed()`. The data of Winker et al. (2026) are included
-as `ices_status`: F/FMSY and B/BMSY of 73 ICES stocks, 1970-2020. With the settings of the paper (additional
-observation error 0.05, a time block in 2015, and `backcast.na = 2000`, so that before 2000 a stock enters the
-indicator only from its first assessment year):
+states stay on the indicator scale) and combine them with `jr2_mixed()`. Each quantity is a run: a named list of
+fits gives one joint indicator per run, with its own threshold and `direction` (the proportion of stocks with
+F < FMSY, but with B > BMSY). The data of Winker et al. (2026) are included as `ices_status`: F/FMSY, B/BMSY and
+B/Btrigger of 73 ICES stocks, 1970-2020. To keep the example fast it uses the 31 gadoid stocks (cods, hakes and
+relatives); the paper's analysis of all 73 stocks is the same call with `ices_status` in place of `gad`. Settings as
+in the paper: additional observation error 0.05, a time block in 2015, and `backcast.na = 2000` (before 2000 a stock
+enters the indicator only from its first assessment year).
 
 ```{r app-ices-fit}
 data(ices_status)
-wide <- function(v){
-  w <- reshape(ices_status[, c("year", "stock", v)], idvar = "year", timevar = "stock", direction = "wide")
+gad <- ices_status[ices_status$order == "Gadiformes", ]
+wide <- function(d, v){
+  w <- reshape(d[, c("year", "stock", v)], idvar = "year", timevar = "stock", direction = "wide")
   names(w) <- sub(paste0("^", v, "\\."), "", names(w)); w[order(w$year), ]
 }
-bbmsy <- wide("BBmsy"); ffmsy <- wide("FFmsy")
-ffmsy[ffmsy$year == 1990, "aru.27.5a14"] <- NA              # as in the paper
-fitb <- jara2(bbmsy, model.type = "mixed.trends", GL = 5, fixed.obsE = 0.05, timeblock = 2015,
-              credibility = 0.9, criteria = "A2", ndraws = 1000, silent = TRUE)
-fitf <- jara2(ffmsy, model.type = "mixed.trends", GL = 5, fixed.obsE = 0.05, timeblock = 2015,
-              credibility = 0.9, criteria = "A2", ndraws = 1000, silent = TRUE)
-mb <- jr2_mixed(fitb, backcast.na = 2000, threshold = 1)
-mf <- jr2_mixed(fitf, backcast.na = 2000, threshold = 1)
+runs <- c("F/Fmsy" = "FFmsy", "B/Bmsy" = "BBmsy", "B/Btrigger" = "BBtri")
+fits <- lapply(runs, function(v) jara2(wide(gad, v), model.type = "mixed.trends", GL = 5, fixed.obsE = 0.05,
+                                       timeblock = 2015, credibility = 0.9, criteria = "A2", ndraws = 1000,
+                                       osa = FALSE, silent = TRUE))
+mx <- jr2_mixed(fits, backcast.na = 2000, threshold = 1, direction = c("below", "above", "above"))
 ```
 
 The joint indicators (geometric means, bootstrapped across stocks) with 50% and 90% credible intervals and the
-observed values of each year, and the proportion of stocks above BMSY and above FMSY:
+observed values of each year (`type = "median"`), and the proportion of stocks on the sustainable side of each
+reference point (`type = "prob"`):
 
 ```{r app-ices-plot, fig.height = 7.5}
-p <- jrplot_mixed(list("F/Fmsy" = mf, "B/Bmsy" = mb), ref = 1)
-patchwork::wrap_plots(p$indicator, p$proportion, ncol = 1)
+patchwork::wrap_plots(jrplot_mixed(mx, type = "median", ref = 1), jrplot_mixed(mx, type = "prob"), ncol = 1)
 ```
 
 ```{r app-ices-tab}
-yrs <- c(1999, 2000, 2020)
-data.frame(year = yrs, FFmsy = mf$trj$mu[match(yrs, mf$trj$year)], BBmsy = mb$trj$mu[match(yrs, mb$trj$year)],
-           P.F.above.Fmsy = mf$prop$mu[match(yrs, mf$prop$year)], P.B.above.Bmsy = mb$prop$mu[match(yrs, mb$prop$year)])
+do.call(rbind, lapply(names(mx), function(n){
+  t <- mx[[n]]$trj; p <- mx[[n]]$prop
+  data.frame(run = n, year = c(2000, 2020), median = t$mu[match(c(2000, 2020), t$year)],
+             prob = p$mu[match(c(2000, 2020), p$year)], prob.obs = p$obs[match(c(2000, 2020), p$year)])
+}))
 ```
 
-As in the paper, fishing mortality peaked in 1999 and fell to just below FMSY by 2020, with about half of the stocks
-still fished above FMSY, while biomass increased from below 0.5 BMSY in 2000 to about 0.68 BMSY, with about 40% of the
-stocks above BMSY. Subsets (e.g. by `order`) are fitted the same way from the columns of those stocks.
+For all 73 stocks this reproduces the results of the paper: F/FMSY fell from its peak in 1999 (1.83) to just below
+FMSY in 2020 (0.91), with about half of the stocks still fished above FMSY, while B/BMSY rose from 0.47 in 2000 to 0.68
+in 2020, with about 40% of the stocks above BMSY. The gadoids are further from the targets than the average stock.
 
 `coverage = "observed"` uses a stock only in the years it was assessed; `"all"` (default) uses the state-space
 predictions for missing years, which corrects for years with incomplete coverage.

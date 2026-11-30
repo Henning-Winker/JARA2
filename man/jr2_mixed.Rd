@@ -11,12 +11,15 @@ jr2_mixed(
   coverage = c("all", "observed"),
   backcast.na = NULL,
   threshold = NULL,
-  years = fit$yr,
+  direction = c("above", "below"),
+  years = NULL,
   seed = 1
 )
 }
 \arguments{
-\item{fit}{a \code{\link[=jara2]{jara2()}} fit with more than one component}
+\item{fit}{a \code{\link[=jara2]{jara2()}} fit with more than one component, or a named list of fits (runs, e.g. one per quantity:
+\code{list("F/Fmsy" = fitf, "B/Bmsy" = fitb)}); \code{threshold}, \code{direction}, \code{scale} and \code{coverage} can then be given per run
+(vectors or lists, recycled)}
 
 \item{scale}{\code{"geomean"} (default), \code{"mean"} or \code{"median"} across components}
 
@@ -26,17 +29,20 @@ jr2_mixed(
 
 \item{backcast.na}{optional year: components enter the indicator before this year only from their first observation}
 
-\item{threshold}{optional value(s); proportion of components above each}
+\item{threshold}{optional value(s); proportion of components above (or below) each}
+
+\item{direction}{\code{"above"} (e.g. B > BMSY) or \code{"below"} (e.g. F < FMSY): the side of \code{threshold} whose proportion is
+returned}
 
 \item{years}{years to return (default the data years)}
 
 \item{seed}{random seed for the bootstrap}
 }
 \value{
-list of class \code{jr2mixed}: \code{trj} (joint indicator by year: median, credible interval \code{lci}-\code{uci}, 50\\%
+for one fit, a list of class \code{jr2mixed}: \code{trj} (joint indicator by year: median, credible interval \code{lci}-\code{uci}, 50\\%
 interval \code{l50}-\code{u50}, number of components \code{n}, and \code{obs}, the indicator of the observations of that year), \code{prop}
 (proportion above each threshold, with the observed proportion \code{obs}, if thresholds are given), and the draws
-(\code{draws}, \code{prop.draws})
+(\code{draws}, \code{prop.draws}); for a list of fits, a named list of them (class \code{jr2mixedlist}) for \code{\link[=jrplot_mixed]{jrplot_mixed()}}
 }
 \description{
 For \code{model.type = "mixed.trends"} (or census) fits: combines the component trajectories into a joint indicator for

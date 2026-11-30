@@ -6,20 +6,24 @@
 \usage{
 jrplot_mixed(
   mx,
+  type = c("both", "median", "prob", "indicator", "proportion"),
   ref = NULL,
-  type = c("both", "indicator", "proportion"),
   obs = TRUE,
+  cols = NULL,
   ...
 )
 }
 \arguments{
-\item{mx}{a \code{\link[=jr2_mixed]{jr2_mixed()}} object, or a named list of them}
+\item{mx}{a \code{\link[=jr2_mixed]{jr2_mixed()}} object, or a named list of them (runs)}
 
-\item{ref}{optional reference line(s) (e.g. 1 for B/BMSY)}
+\item{type}{\code{"median"}, \code{"prob"}, or \code{"both"} (a list of two ggplots); \code{"indicator"} and \code{"proportion"} are accepted
+as synonyms}
 
-\item{type}{\code{"indicator"}, \code{"proportion"}, or \code{"both"} (a list of two ggplots)}
+\item{ref}{reference line(s) for \code{type = "median"} (e.g. 1)}
 
 \item{obs}{show the observed values}
+
+\item{cols}{optional colours, one per run}
 
 \item{...}{unused}
 }
@@ -27,8 +31,17 @@ jrplot_mixed(
 a ggplot, or a list of two
 }
 \description{
-\code{jrplot_mixed()}: the joint indicator with its 50\\% and outer credible intervals and the observed indicator of each
-year (points), and, if thresholds were given, the proportion of components above each threshold. A named list of
-\code{\link[=jr2_mixed]{jr2_mixed()}} objects (e.g. \code{list("F/Fmsy" = mf, "B/Bmsy" = mb)}) is drawn in one panel, colour-coded, as the
-indicator plots of Winker et al. (2026).
+\code{jrplot_mixed()}: the joint indicator of one or several runs (quantities) with its 50\\% and outer credible intervals and
+the observed values of each year (points), as the indicator plots of Winker et al. (2026). Runs are given as a named
+list of \code{\link[=jr2_mixed]{jr2_mixed()}} objects, or as the output of \code{jr2_mixed()} for a list of fits, and are colour-coded.
+\code{type = "median"} plots the joint indicators (e.g. F/FMSY and B/BMSY), \code{type = "prob"} the proportion of components on
+the chosen side of each run's threshold (e.g. F < FMSY and B > BMSY, set by \code{direction} in \code{\link[=jr2_mixed]{jr2_mixed()}}).
+}
+\examples{
+\donttest{
+data(jrdat)
+f <- jara2(jrdat$Cape_gannet$I, model.type = "mixed.trends", GL = 18.3, fixed.obsE = 0.1, silent = TRUE)
+mx <- jr2_mixed(list(above = f, below = f), threshold = 10, direction = c("above", "below"))
+jrplot_mixed(mx, type = "prob")
+}
 }
