@@ -43,6 +43,7 @@
 #' @param log plot on log scale
 #' @param projection show the projection years
 #' @param obs show the q-scaled observations (relative models)
+#' @param stacked census models: the component trajectories as stacked areas under the total (data years)
 #' @param overlay `jrplot_components`: all components in one panel (log scale) instead of one panel each
 #' @param criterion IUCN criterion
 #' @param NT show the Near Threatened band
@@ -76,7 +77,8 @@ jrplot_indices <- function(fit, log = FALSE, ...){
 
 #' @rdname jrplots
 #' @export
-jrplot_poptrj <- function(fit, projection = TRUE, obs = TRUE, ...){
+jrplot_poptrj <- function(fit, projection = TRUE, obs = TRUE, stacked = FALSE, ...){
+  if(stacked && fit$model.type == "census") return(.poptrj_stacked(fit))
   tr <- fit$trj[fit$trj$name == "total", ]
   last <- max(fit$yr); GL <- fit$GL
   ia <- fit$iucn$table[fit$iucn$table$criterion %in% c("A2", "A1"), ][1, ]
@@ -300,7 +302,8 @@ jrplot_retroiucn <- function(rt, criterion = NULL, ...){
 #' all years and the last 1-3 GL, current and projected state relative to the first years / trend with the q-scaled
 #' indices (relative models) or the component trajectories with their observations (census and mixed models), OSA
 #' residuals and the IUCN plot. `type = "simple"` (2 x 2): population trajectory (with the q-scaled indices for
-#' relative models), rate of change, state and the IUCN plot.
+#' relative models), rate of change, state and the IUCN plot. For census models the population panel shows the
+#' component trajectories as stacked areas under the total (its legend identifies the colours of the components panel).
 #' `plot(fit)` calls `jaraplot2(fit)`.
 #' @param fit a [jara2()] fit
 #' @param type `"full"` (6 panels) or `"simple"` (4 panels); ignored when `panels` is given
@@ -318,7 +321,8 @@ jrplot_retroiucn <- function(rt, criterion = NULL, ...){
 #' @export
 jaraplot2 <- function(fit, type = c("full", "simple"), criterion = NULL, panels = NULL, ncol = NULL, base_size = 9){
   type <- match.arg(type)
-  if(is.null(panels)) panels <- if(type == "full") c("poptrj", "changes", "state", "trjobs", "residuals", "iucn") else
+  p1 <- if(fit$model.type == "census") "poptrj.obs" else "poptrj"      # census: stacked components under the total
+  if(is.null(panels)) panels <- if(type == "full") c(p1, "changes", "state", "trjobs", "residuals", "iucn") else
     c("poptrj.obs", "changes", "state", "iucn")
   if(is.null(ncol)) ncol <- if(length(panels) <= 4) 2 else 3
   th <- .th(base_size)
@@ -336,7 +340,10 @@ jaraplot2 <- function(fit, type = c("full", "simple"), criterion = NULL, panels 
     t0 <- if(fit$model.type == "census") "Population" else "Abundance"
     switch(pn,
       poptrj = ttl(jrplot_poptrj(fit, obs = FALSE), t0),
-      poptrj.obs = ttl(jrplot_poptrj(fit, obs = TRUE), t0, if(fit$model.type == "relative") inside else "none"),
+      poptrj.obs = ttl(jrplot_poptrj(fit, obs = TRUE, stacked = TRUE), t0,
+                       if(fit$model.type == "relative") inside else
+                         ggplot2::theme(legend.position = "right", legend.text = ggplot2::element_text(size = 6),
+                                        legend.key.size = ggplot2::unit(0.25, "cm"))),
       state = ttl(jrplot_state(fit), paste0("State relative to ", if(fit$n >= 3) paste0(fit$yr[1], "-", fit$yr[3]) else fit$yr[1]),
                   ggplot2::theme(legend.position = "bottom", legend.margin = ggplot2::margin(0, 0, 0, 0))),
       trjobs = ttl(jrplot_trjobs(fit), if(fit$model.type == "relative") "Trend and indices" else "Components",
@@ -446,4 +453,25 @@ jrplot_trjobs <- function(fit, log = FALSE, ...){
     .sx() + ggplot2::labs(x = "Year", y = if(log) "Abundance (log scale)" else "Abundance") + .th() +
     ggplot2::theme(legend.position = "right")
   if(log) p + ggplot2::scale_y_log10() else p + ggplot2::expand_limits(y = 0)
+}
+
+# census: component trajectories (posterior medians) stacked under the total with its credible interval
+.poptrj_stacked <- function(fit){
+  tr <- fit$trj[fit$trj$estimation == "fit", ]
+  co <- tr[tr$name != "total", ]; co$name <- factor(co$name, rev(fit$components))
+  tt <- tr[tr$name == "total", ]
+  last <- max(fit$yr); GL <- fit$GL
+  gl <- data.frame(year = last - (1:3)*GL, lab = paste0(1:3, "GL")); gl <- gl[gl$year >= min(fit$yr), ]
+  cols <- stats::setNames(.cols(length(fit$components)), fit$components)
+  p <- ggplot2::ggplot() +
+    ggplot2::geom_area(data = co, ggplot2::aes(.data$year, .data$mu, fill = .data$name), colour = "white", linewidth = 0.15,
+                       alpha = 0.85) +
+    ggplot2::geom_ribbon(data = tt, ggplot2::aes(.data$year, ymin = .data$lci, ymax = .data$uci), fill = "grey45", alpha = 0.25) +
+    ggplot2::geom_line(data = tt, ggplot2::aes(.data$year, .data$mu), linewidth = 0.7) +
+    ggplot2::scale_fill_manual(values = cols, breaks = fit$components, name = NULL)
+  if(nrow(gl)) p <- p + ggplot2::geom_vline(data = gl, ggplot2::aes(xintercept = .data$year), colour = "grey30", linetype = 3) +
+    ggplot2::geom_label(data = gl, ggplot2::aes(x = .data$year, y = Inf, label = .data$lab), vjust = 1.2, size = 2.5,
+                        fill = "white", linewidth = 0, label.padding = ggplot2::unit(0.1, "lines"), colour = "grey30")
+  p + ggplot2::expand_limits(y = 0) + .sx() + ggplot2::labs(x = "Year", y = "Population size") + .th() +
+    ggplot2::theme(legend.position = "right")
 }

@@ -16,7 +16,7 @@
 \usage{
 jrplot_indices(fit, log = FALSE, ...)
 
-jrplot_poptrj(fit, projection = TRUE, obs = TRUE, ...)
+jrplot_poptrj(fit, projection = TRUE, obs = TRUE, stacked = FALSE, ...)
 
 jrplot_components(fit, projection = FALSE, overlay = FALSE, ...)
 
@@ -44,6 +44,8 @@ jrplot_timeblock(fit, ...)
 \item{projection}{show the projection years}
 
 \item{obs}{show the q-scaled observations (relative models)}
+
+\item{stacked}{census models: the component trajectories as stacked areas under the total (data years)}
 
 \item{overlay}{\code{jrplot_components}: all components in one panel (log scale) instead of one panel each}
 

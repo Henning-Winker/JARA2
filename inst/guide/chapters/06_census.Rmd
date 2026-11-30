@@ -11,6 +11,7 @@ peng$iucn$table[, c("criterion", "start", "end", "change", "lci", "uci", "CR", "
 
 ```{r census-comp, fig.height = 6.5, fig.width = 9}
 jrplot_components(peng)
+jrplot_poptrj(peng, stacked = TRUE)
 ```
 
 ```{r census-trj}
