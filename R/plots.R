@@ -464,10 +464,12 @@ jrplot_trjobs <- function(fit, log = FALSE, ...){
   gl <- data.frame(year = last - (1:3)*GL, lab = paste0(1:3, "GL")); gl <- gl[gl$year >= min(fit$yr), ]
   cols <- stats::setNames(.cols(length(fit$components)), fit$components)
   p <- ggplot2::ggplot() +
+    ggplot2::geom_ribbon(data = tt, ggplot2::aes(.data$year, ymin = .data$lci, ymax = .data$uci), fill = "grey45", alpha = 0.4) +
     ggplot2::geom_area(data = co, ggplot2::aes(.data$year, .data$mu, fill = .data$name), colour = "white", linewidth = 0.15,
                        alpha = 0.85) +
-    ggplot2::geom_ribbon(data = tt, ggplot2::aes(.data$year, ymin = .data$lci, ymax = .data$uci), fill = "grey45", alpha = 0.25) +
-    ggplot2::geom_line(data = tt, ggplot2::aes(.data$year, .data$mu), linewidth = 0.7) +
+    ggplot2::geom_line(data = tt, ggplot2::aes(.data$year, .data$lci), linewidth = 0.3) +
+    ggplot2::geom_line(data = tt, ggplot2::aes(.data$year, .data$uci), linewidth = 0.3) +
+    ggplot2::geom_line(data = tt, ggplot2::aes(.data$year, .data$mu), linewidth = 0.8) +
     ggplot2::scale_fill_manual(values = cols, breaks = fit$components, name = NULL)
   if(nrow(gl)) p <- p + ggplot2::geom_vline(data = gl, ggplot2::aes(xintercept = .data$year), colour = "grey30", linetype = 3) +
     ggplot2::geom_label(data = gl, ggplot2::aes(x = .data$year, y = Inf, label = .data$lab), vjust = 1.2, size = 2.5,
