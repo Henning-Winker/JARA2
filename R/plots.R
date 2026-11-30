@@ -396,7 +396,7 @@ jrplot_state <- function(fit, projected = TRUE, ...){
   d <- do.call(rbind, lapply(k, function(j){ den <- stats::density(S[, j], adjust = 2, from = 0, to = xmax)
     data.frame(state = lab[j], x = den$x, y = den$y) }))
   d$state <- factor(d$state, lab[k])
-  cols <- stats::setNames(c("grey45", "#d50102")[k], lab[k])
+  cols <- stats::setNames(c("grey45", "dodgerblue")[k], lab[k])   # projected in the colour of the projection (jrplot_poptrj)
   ref <- if(length(st$ref.yr) > 1) paste0(min(st$ref.yr), "-", max(st$ref.yr)) else st$ref.yr
   ggplot2::ggplot(d, ggplot2::aes(.data$x, .data$y, fill = .data$state, colour = .data$state)) +
     ggplot2::geom_area(alpha = 0.45, position = "identity", linewidth = 0.4) +
@@ -414,13 +414,13 @@ jrplot_state <- function(fit, projected = TRUE, ...){
 #'
 #' Relative models: the population trend with the q-scaled indices coloured by index (as the B panel of
 #' `JABBA3::jabbaplot3()`). Census and mixed models: the trajectory of each component with its observations, colour-coded
-#' by component, on a log scale.
+#' by component, on the absolute scale (credible intervals shown for up to three components).
 #' @param fit a [jara2()] fit
-#' @param log log scale (default for census and mixed models)
+#' @param log log scale
 #' @param ... unused
 #' @return a ggplot
 #' @export
-jrplot_trjobs <- function(fit, log = fit$model.type != "relative", ...){
+jrplot_trjobs <- function(fit, log = FALSE, ...){
   if(fit$model.type == "relative") return(jrplot_poptrj(fit, projection = FALSE, obs = TRUE) +
                                             (if(log) ggplot2::scale_y_log10() else NULL))
   tr <- fit$trj[fit$trj$name != "total" & fit$trj$estimation == "fit", ]
@@ -430,7 +430,7 @@ jrplot_trjobs <- function(fit, log = fit$model.type != "relative", ...){
   f$name <- factor(fit$components[fit$data$comp[match(f$name, fit$indices)]], fit$components)
   cols <- stats::setNames(.cols(nk), fit$components)
   p <- ggplot2::ggplot(tr, ggplot2::aes(.data$year, .data$mu, colour = .data$name, fill = .data$name)) +
-    ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$lci, ymax = .data$uci), alpha = 0.12, colour = NA) +
+    (if(nk <= 3) ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$lci, ymax = .data$uci), alpha = 0.15, colour = NA)) +
     ggplot2::geom_line(linewidth = 0.6) +
     ggplot2::geom_point(data = f, ggplot2::aes(.data$year, .data$value, fill = .data$name), shape = 21, size = 1.4,
                         colour = "grey20", inherit.aes = FALSE) +

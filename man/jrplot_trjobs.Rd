@@ -4,12 +4,12 @@
 \alias{jrplot_trjobs}
 \title{Trajectories with the observations}
 \usage{
-jrplot_trjobs(fit, log = fit$model.type != "relative", ...)
+jrplot_trjobs(fit, log = FALSE, ...)
 }
 \arguments{
 \item{fit}{a \code{\link[=jara2]{jara2()}} fit}
 
-\item{log}{log scale (default for census and mixed models)}
+\item{log}{log scale}
 
 \item{...}{unused}
 }
@@ -19,5 +19,5 @@ a ggplot
 \description{
 Relative models: the population trend with the q-scaled indices coloured by index (as the B panel of
 \code{JABBA3::jabbaplot3()}). Census and mixed models: the trajectory of each component with its observations, colour-coded
-by component, on a log scale.
+by component, on the absolute scale (credible intervals shown for up to three components).
 }
