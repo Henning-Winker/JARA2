@@ -68,6 +68,7 @@ test_that("retrospective analysis and diagnostics", {
   expect_true(all(rt$mase$MASE > 0))
   expect_s3_class(jrplot_hcxval(rt), "ggplot")
   expect_s3_class(jrplot_retrobias(rt), "ggplot")
+  expect_s3_class(jrplot_retroiucn(rt), "ggplot"); expect_s3_class(jrplot_retroiucn(rt, style = "bars"), "ggplot")
   dg <- jr2_diags(f)
   expect_equal(nrow(dg), length(f$indices))
   expect_true(all(dg$runs.p >= 0 & dg$runs.p <= 1))

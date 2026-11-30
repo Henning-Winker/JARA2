@@ -7,7 +7,7 @@
 \usage{
 jrplot_retro(rt, ...)
 
-jrplot_retroiucn(rt, criterion = NULL, ...)
+jrplot_retroiucn(rt, criterion = NULL, style = c("density", "bars"), ...)
 }
 \arguments{
 \item{rt}{a \code{\link[=jr2_retro]{jr2_retro()}} object}
@@ -15,6 +15,10 @@ jrplot_retroiucn(rt, criterion = NULL, ...)
 \item{...}{unused}
 
 \item{criterion}{IUCN criterion}
+
+\item{style}{\code{"density"} (default): for each terminal year, the posterior of the change over the assessment window
+as a half-violin coloured by IUCN category, with the status on top (as Grüss et al. 2024, Fig. 4b); \code{"bars"}:
+stacked category probabilities}
 }
 \value{
 a ggplot

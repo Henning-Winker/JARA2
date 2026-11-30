@@ -374,18 +374,53 @@ jrplot_retro <- function(rt, ...){
 }
 
 #' @rdname jrplot_retro
+#' @param style `"density"` (default): for each terminal year, the posterior of the change over the assessment window
+#'   as a half-violin coloured by IUCN category, with the status on top (as Grüss et al. 2024, Fig. 4b); `"bars"`:
+#'   stacked category probabilities
 #' @export
-jrplot_retroiucn <- function(rt, criterion = NULL, ...){
+jrplot_retroiucn <- function(rt, criterion = NULL, style = c("density", "bars"), ...){
+  style <- match.arg(style)
   if(is.null(criterion)) criterion <- rt$iucn$criterion[1]
   tb <- rt$iucn[rt$iucn$criterion == criterion, ]
   cats <- intersect(names(.iucn_cols), names(tb))
-  l <- do.call(rbind, lapply(cats, function(cc) data.frame(year = rt$last - tb$peel, cat = cc, p = tb[[cc]])))
-  l$cat <- factor(l$cat, rev(cats))
-  ggplot2::ggplot(l, ggplot2::aes(factor(.data$year), .data$p, fill = .data$cat)) +
-    ggplot2::geom_col(width = 0.7, colour = "white", linewidth = 0.4) +
-    ggplot2::scale_fill_manual(values = .iucn_cols[cats], breaks = cats, name = NULL) +
-    ggplot2::scale_y_continuous(expand = c(0, 0)) +
-    ggplot2::labs(x = "Terminal year", y = paste0("Probability (%), ", criterion)) + .th()
+  if(style == "bars"){
+    l <- do.call(rbind, lapply(cats, function(cc) data.frame(year = rt$last - tb$peel, cat = cc, p = tb[[cc]])))
+    l$cat <- factor(l$cat, rev(cats))
+    return(ggplot2::ggplot(l, ggplot2::aes(factor(.data$year), .data$p, fill = .data$cat)) +
+      ggplot2::geom_col(width = 0.7, colour = "white", linewidth = 0.4) +
+      ggplot2::scale_fill_manual(values = .iucn_cols[cats], breaks = cats, name = NULL) +
+      ggplot2::scale_y_continuous(expand = c(0, 0)) +
+      ggplot2::labs(x = "Terminal year", y = paste0("Probability (%), ", criterion)) + .th())
+  }
+  th <- iucn_thresholds(criterion); cn <- c(names(th), "LC")
+  ch <- lapply(as.character(sort(rt$peels)), function(pn){ x <- rt$fits[[pn]]$iucn$change[[criterion]]
+    if(is.null(x)) x <- jr2_iucn(rt$fits[[pn]], criterion)$change[[criterion]]; x[is.finite(x)] })
+  yrs <- rt$last - sort(rt$peels)
+  ymax <- max(25, min(100, max(sapply(ch, stats::quantile, 0.975))))   # upper tails beyond are cut, as in Grüss et al.
+  grid <- seq(-100, ymax, length.out = 400)
+  dens <- lapply(ch, function(x) stats::approx(stats::density(x, adjust = 2, from = -100, to = ymax), xout = grid)$y)
+  w <- 0.9/max(unlist(dens), na.rm = TRUE)                        # common scale: half-violins up to 0.9 years wide
+  brk <- c(-100, th, ymax)
+  poly <- do.call(rbind, lapply(seq_along(yrs), function(j) do.call(rbind, lapply(seq_along(cn), function(k){
+    sel <- grid >= brk[k] & grid <= brk[k + 1]; if(sum(sel) < 2) return(NULL)
+    yy <- grid[sel]; dd <- dens[[j]][sel]
+    data.frame(year = yrs[j], cat = cn[k], grp = paste(j, k), x = c(yrs[j], yrs[j] + dd*w, yrs[j]), y = c(yy[1], yy, yy[length(yy)]))
+  }))))
+  poly$cat <- factor(poly$cat, rev(cn))
+  outl <- do.call(rbind, lapply(seq_along(yrs), function(j) data.frame(year = yrs[j], x = yrs[j] + dens[[j]]*w, y = grid)))
+  st <- data.frame(year = rt$last - tb$peel, status = tb$status)
+  ggplot2::ggplot() +
+    ggplot2::geom_hline(yintercept = 0, linetype = 2, colour = "grey40") +
+    ggplot2::geom_polygon(data = poly, ggplot2::aes(.data$x, .data$y, group = .data$grp, fill = .data$cat), colour = NA) +
+    ggplot2::geom_path(data = outl, ggplot2::aes(.data$x, .data$y, group = .data$year), linewidth = 0.3) +
+    ggplot2::geom_segment(data = data.frame(year = yrs), ggplot2::aes(x = .data$year, xend = .data$year, y = -100, yend = ymax),
+                          linewidth = 0.3) +
+    ggplot2::geom_text(data = st, ggplot2::aes(.data$year + 0.45, ymax, label = .data$status), vjust = -0.4, size = 3) +
+    ggplot2::scale_fill_manual(values = .iucn_cols[cn], breaks = cn, name = NULL) +
+    ggplot2::scale_y_continuous(limits = c(-100, ymax*1.08), expand = c(0, 0)) +
+    ggplot2::scale_x_continuous(breaks = yrs) +
+    ggplot2::labs(x = "Terminal year", y = paste0("Change (%), ", criterion)) + .th() +
+    ggplot2::theme(panel.grid.major.x = ggplot2::element_blank())
 }
 
 #' JARA2 summary plot with selectable panels

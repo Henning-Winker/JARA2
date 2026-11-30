@@ -15,7 +15,8 @@ jrplot_retro(rt)
 ```
 
 The Red List status by terminal year shows whether the assessment would have been the same with the data of earlier
-years:
+years: for each terminal year the posterior of the change over 3 GL, coloured by IUCN category, with the status on top
+(as Grüss et al. 2024; `style = "bars"` gives stacked probabilities):
 
 ```{r retro-iucn, fig.height = 4}
 jrplot_retroiucn(rt)
