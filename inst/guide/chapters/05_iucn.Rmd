@@ -1,0 +1,62 @@
+# Red List assessment under criterion A
+
+## Criteria and windows
+
+The assessment window is $W = \max(3\,GL, 10)$ years. JARA2 computes the change in population size over the window
+for every posterior draw, with the abundance at each end taken as the median of the three years around it (as
+JARA; `smooth = "none"` uses the year itself):
+
+| Criterion | Window | Thresholds CR / EN / VU |
+|---|---|---|
+| A1 | past W years; causes reversible, understood and ceased | 90 / 70 / 50% |
+| A2 | past W years | 80 / 50 / 30% |
+| A3 | next W years (at most 100) | 80 / 50 / 30% |
+| A4 | any W-year window that includes the present (past and future) | 80 / 50 / 30% |
+
+If the series is shorter than W, the A1/A2 window starts in the first year and is completed with the projection, as
+in JARA (column `projected` in the table). For A4 JARA2 reports the window, among those ending 0 to W years after the
+last data year, with the largest median decline.
+
+```{r iucn-table}
+fit$iucn
+```
+
+`jr2_iucn()` recomputes the table, e.g. with a Near Threatened band or another status rule:
+
+```{r iucn-nt}
+jr2_iucn(fit, c("A2", "A4"), NT = TRUE)
+jr2plot_iucn(fit, criterion = "A4", NT = TRUE)
+```
+
+## Status rules
+
+| `rule` | Status |
+|---|---|
+| `"max"` (default, JARA) | the most probable category; NT if LC is the most probable but below 50% |
+| `"median"` | the category of the median change |
+| `"cumulative"` | the highest category whose cumulative probability (that category or worse) reaches `p.cut` |
+
+## Uncertainty in generation length
+
+GL is rarely known precisely. With `GL.cv` (log-scale CV) each draw gets its own GL, and so its own window:
+
+```{r iucn-gl}
+fit_gl <- jara2(skate$I, skate$SE, GL = 12, GL.cv = 0.25, silent = TRUE)
+rbind(known = fit$iucn$table[1, c("change", "lci", "uci", "CR", "EN", "VU", "LC")],
+      cv0.25 = fit_gl$iucn$table[1, c("change", "lci", "uci", "CR", "EN", "VU", "LC")])
+```
+
+## JARA's window
+
+JARA 1.x measures the change between the years `round(3 GL)` apart in its year index, i.e. over round(3 GL) - 1
+years. `window = "jara"` reproduces this (used for the validation in [Moving from JARA](#moving-from-jara)). For GL = 7.3
+the difference is one year (21 instead of 21.9), which can move a borderline case across a threshold.
+
+## Simple estimators
+
+For comparison, the two-point and log-linear regression estimators extrapolated to 3 GL (`iucn_estimators()`), here
+for the longest skate survey:
+
+```{r iucn-simple}
+iucn_estimators(skate$I[, c(1, 2)], GL = 12)$change
+```

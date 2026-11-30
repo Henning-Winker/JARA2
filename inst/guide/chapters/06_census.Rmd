@@ -1,0 +1,26 @@
+# Census data: African penguin
+
+Counts of breeding pairs at eleven colonies of African penguin *Spheniscus demersus*, GL = 9.9 years. Each colony is
+a component with its own trend; the total population is their sum.
+
+```{r census-fit}
+peng <- jara2(jrdat$Afr_penguin$I, model.type = "census", GL = 9.9, fixed.obsE = 0.1,
+              assessment = "African penguin", silent = TRUE)
+peng$iucn$table[, c("criterion", "start", "end", "change", "lci", "uci", "CR", "EN", "VU", "LC", "status")]
+```
+
+```{r census-comp, fig.height = 6.5, fig.width = 9}
+jr2plot_components(peng)
+```
+
+```{r census-trj}
+jr2plot_trj(peng)
+```
+
+The process SD is shared across colonies by default (as JARA). Colonies that fluctuate very differently can get their
+own with `sigma.proc = "component"`.
+
+## Mixed trends
+
+When the series are relative trends of different sites (e.g. survey indices of separate populations) that cannot be
+summed, `model.type = "mixed.trends"` takes the geometric mean of the site trends as the population trend.

@@ -1,0 +1,51 @@
+# Model options
+
+The state is log abundance $x_t$, a random walk with drift (equations in [Model equations](#model-equations)):
+$x_t = x_{t-1} + \mu - \sigma^2/2 + \epsilon_t$, $\epsilon_t \sim N(0, \sigma^2)$, where $\mu$ is the mean annual
+rate of change of mean abundance and $\sigma$ the process SD. Each index observes the state with error.
+
+## Observation error
+
+| `variance.weighting` | Additional observation SD $\tau$ |
+|---|---|
+| `"equal"` (default) | one $\tau$ for all indices |
+| `"model"` | one $\tau$ per index |
+| `"fixed"` | none: input SEs and `fixed.obsE` only |
+| integer vector, e.g. `c(1, 1, 2)` | one $\tau$ per group of indices |
+
+The total observation variance is $se^2 + fixed.obsE^2 + \tau^2$.
+
+## Process error
+
+- `sigma.proc.fixed = 0.1` fixes the process SD (default: estimated).
+- `sigma.proc = "component"` estimates one process SD per census component (default: shared, as JARA).
+- `rho` gives the process deviations an AR(1) structure: a fixed value or `"est"`. Persistent deviations are
+  typical of long-lived species, where good and bad years carry over through the age structure.
+- `bias.correct = TRUE` (JARA) subtracts $\sigma^2/2$ so that $\mu$ is the rate of change of mean abundance.
+
+## Time blocks
+
+`timeblock` lets the mean rate of change take a new value after the given year(s), for a known change in
+management or habitat:
+
+```{r model-tb}
+fit_tb <- jara2(skate$I, skate$SE, GL = 12, timeblock = 2003, silent = TRUE)
+fit_tb$pars[1:2, ]
+jr2plot_timeblock(fit_tb)
+```
+
+## Priors
+
+The priors are weak; they keep the posterior proper and stop the variance terms collapsing to zero at the mode
+(`jr2_priors()`):
+
+| Parameter | Prior |
+|---|---|
+| mean rate of change $\mu$ | $N(0, 10)$ |
+| process SD $\sigma$ | lognormal, median 0.1, log-SD 1.5 |
+| additional observation SD $\tau$ | lognormal, median 0.1, log-SD 1.5 |
+| log q | $N(0, 10)$ |
+
+```{r model-priors, eval = FALSE}
+jara2(skate$I, skate$SE, GL = 12, priors = jr2_priors(sigma = c(0.05, 1)))
+```

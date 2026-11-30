@@ -4,6 +4,8 @@ JARA2 is the successor to [JARA](https://github.com/Henning-Winker/JARA) (Sherle
 
 What changes is the engine. JARA2 runs in [RTMB](https://cran.r-project.org/package=RTMB) instead of JAGS, so a fit takes 1–5 seconds instead of minutes, and full posteriors are available through NUTS (tmbstan) when you want them.
 
+**User guide:** https://henning-winker.github.io/JARA2/
+
 ## Installation
 
 ```r
@@ -51,6 +53,7 @@ fit_nuts <- jara2(jrdat$Yellowspot_skate$I, jrdat$Yellowspot_skate$SE, GL = 12, 
 | Criteria | A1, A2 | A1, A2, A3 (projected), A4 (moving window through the present) |
 | Window | round(3 GL) - 1 years | exactly max(3 GL, 10 years) (IUCN); `window = "jara"` reproduces JARA |
 | Generation length | fixed | `GL.cv`: uncertainty in GL carried through to the category probabilities |
+| Mixed trends | bootstrap across stocks | `jr2_mixed()`: joint indicator (geomean/mean/median, bootstrap, observed coverage) and proportion of stocks above thresholds |
 | Census components | one series per colony | `components`: several series per colony (one absolute, the others with q) |
 | Process error | shared SD | shared or per component; AR(1) option (`rho`) |
 | Status rule | most probable category | `"max"` (JARA), `"median"` or `"cumulative"` (`jr2_iucn(rule = )`) |

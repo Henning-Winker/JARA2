@@ -1,0 +1,47 @@
+# Data
+
+Indices go in as a data frame with the year in the first column and one column per series; standard errors (log
+scale, i.e. CVs) in a data frame of the same layout. Missing values are `NA`.
+
+```{r data-head}
+head(skate$I)
+head(skate$SE)
+```
+
+`jr2_data()` arranges the data for the model. `jara2()` calls it, so it is needed only to look at the data first or
+to set components:
+
+```{r data-jr2}
+d <- jr2_data(skate$I, skate$SE)
+d
+jr2plot_indices(d)
+```
+
+## Model types
+
+| `model.type` | Series | Population |
+|---|---|---|
+| `"relative"` | relative indices of one population (CPUE, surveys); each has a catchability q | the common trend, on the scale of the anchor index (q = 1) |
+| `"census"` | absolute counts of subpopulations (colonies, reserves, areas) | the sum of the subpopulations |
+| `"mixed.trends"` | relative trends of different sites | the geometric mean of the site trends |
+
+For relative indices the anchor is the series with the earliest observation; set it with `anchor = "name"`.
+
+## Census components
+
+In a census model each series is a subpopulation by default. With `components`, several series can count the same
+subpopulation: the first series of a component is taken as absolute (q = 1), the others get a q. For example, with
+ground counts and aerial counts at the same colony:
+
+```{r data-comp, eval = FALSE}
+jara2(I, model.type = "census", components = c("colonyA", "colonyA", "colonyB"))
+```
+
+## Zeros, standard errors and leading years
+
+- Zeros are replaced by 0.1 times the series mean, as in JARA (`zeros = "na"` treats them as missing). Check the
+  residuals of such years.
+- Without `se`, all observations have the same weight: `fixed.obsE` (default 0.15) plus the estimated additional
+  observation SD. With `se`, `fixed.obsE` defaults to 0.01.
+- Years before the first observation are dropped; years with no observation inside the series are interpolated by
+  the state-space model.

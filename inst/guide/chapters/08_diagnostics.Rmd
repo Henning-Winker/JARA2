@@ -1,0 +1,60 @@
+# Diagnostics
+
+## Fits
+
+Observations with their 95% posterior predictive intervals (grey bars), and the expected index with its credible
+interval:
+
+```{r diag-fits, fig.height = 5}
+jr2plot_fits(fit)
+```
+
+`jr2plot_fits(fit, log = TRUE)` shows the fits on the log scale.
+
+## Residuals
+
+JARA2 uses one-step-ahead (OSA) residuals by default: the prediction error of each observation given the earlier
+ones, standardised. Unlike ordinary residuals, they are independent and standard normal when the model is correct, so
+patterns are not hidden by the smoothing of the state (Thygesen et al. 2017). `type = "ordinary"` gives JARA's log
+residuals.
+
+```{r diag-res}
+jr2plot_residuals(fit)
+```
+
+## Runs tests
+
+The runs test checks for non-random runs of positive or negative residuals; the shaded band is the 3-sigma range
+(green: passed, red: failed):
+
+```{r diag-runs, fig.height = 5}
+jr2plot_runs(fit)
+jr2_diags(fit)
+```
+
+## Posterior predictive check
+
+The discrepancy of the observed data against that of data replicated from the posterior; Bayesian p-values near 0
+or 1 indicate lack of fit:
+
+```{r diag-ppc, fig.height = 5}
+jr2plot_ppc(fit)
+```
+
+## Joint index
+
+The precision-weighted mean of the q-scaled indices for each year, next to the trend (relative models). It can be
+passed to an assessment model as a single index with its log-SE.
+
+```{r diag-ji}
+jr2plot_jointindex(fit)
+head(jr2_jointindex(fit))
+```
+
+## Annual rates of change
+
+Posterior of the annual rate of change over all years and the last 1, 2 and 3 GL:
+
+```{r diag-changes}
+jr2plot_changes(fit)
+```

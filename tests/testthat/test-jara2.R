@@ -64,3 +64,13 @@ test_that("plots build", {
                 jr2plot_residuals(f), jr2plot_runs(f), jr2plot_ppc(f), jr2plot_jointindex(f)))
     expect_s3_class(p, "ggplot")
 })
+
+test_that("mixed-trend joint indicator", {
+  f <- jara2(jrdat$Cape_gannet$I, model.type = "mixed.trends", GL = 18.3, fixed.obsE = 0.1, ndraws = 300, silent = TRUE)
+  m0 <- jr2_mixed(f, bootstrap = FALSE)
+  expect_equal(m0$trj$mu, f$trj$mu[f$trj$name == "total" & f$trj$estimation == "fit"], tolerance = 1e-6)
+  m1 <- jr2_mixed(f, threshold = c(5, 10), coverage = "observed")
+  expect_true(all(m1$prop$mu >= 0 & m1$prop$mu <= 1))
+  expect_gt(mean(m1$trj$uci - m1$trj$lci), mean(m0$trj$uci - m0$trj$lci))
+  expect_type(jr2plot_mixed(m1, ref = 10), "list")
+})

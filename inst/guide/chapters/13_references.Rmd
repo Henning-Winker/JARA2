@@ -1,0 +1,60 @@
+# References
+
+Dulvy, N.K., Pacoureau, N., Rigby, C.L., et al. (2021). Overfishing drives over one-third of all sharks and rays
+toward a global extinction crisis. *Current Biology* 31, 4773-4787. https://doi.org/10.1016/j.cub.2021.08.062
+
+Grüss, A., Winker, H., Thorson, J.T., Walker, N.D., Maureaud, A. and Pacoureau, N. (2024). Coupling
+state-of-the-art modelling tools for better informed Red List assessments of marine fishes. *Journal of Applied
+Ecology* 61, 647-657. https://doi.org/10.1111/1365-2664.14601
+
+IUCN Standards and Petitions Committee. Guidelines for Using the IUCN Red List Categories and Criteria.
+https://www.iucnredlist.org/resources/redlistguidelines
+
+Kell, L.T., Sharma, R., Kitakado, T., Winker, H., Mosqueira, I., Cardinale, M. and Fu, D. (2021). Validation of stock
+assessment methods: is it me or my model talking? *ICES Journal of Marine Science* 78, 2244-2255.
+
+Kristensen, K. (2024). RTMB: 'R' bindings for 'TMB'. R package. https://CRAN.R-project.org/package=RTMB
+
+Monnahan, C.C. and Kristensen, K. (2018). No-U-turn sampling for fast Bayesian inference in ADMB and TMB: introducing
+the adnuts and tmbstan R packages. *PLoS ONE* 13, e0197954.
+
+Pacoureau, N., Rigby, C.L., Kyne, P.M., Sherley, R.B., Winker, H., et al. (2021). Half a century of global decline in
+oceanic sharks and rays. *Nature* 589, 567-571. https://doi.org/10.1038/s41586-020-03173-9
+
+Pacoureau, N., Carlson, J.K., Kindsvater, H.K., Rigby, C.L., Winker, H., et al. (2023). Conservation successes and
+challenges for wide-ranging sharks and rays. *Proceedings of the National Academy of Sciences* 120, e2216891120.
+https://doi.org/10.1073/pnas.2216891120
+
+Pollom, R.A., Cheok, J., Pacoureau, N., et al. (2024). Overfishing and climate change elevate extinction risk of
+endemic sharks and rays in the southwest Indian Ocean hotspot. *PLoS ONE* 19, e0306813.
+https://doi.org/10.1371/journal.pone.0306813
+
+Sherley, R.B., Crawford, R.J.M., Dyer, B.M., Kemper, J., Makhado, A.B., Masotla, M., Pichegru, L., Pistorius, P.A.,
+Roux, J.-P., Ryan, P.G., Tom, D., Upfold, L. and Winker, H. (2019). The status and conservation of the Cape Gannet
+*Morus capensis*. *Ostrich* 90, 335-346. https://doi.org/10.2989/00306525.2019.1684396
+
+Sherley, R.B., Winker, H., Rigby, C.L., Kyne, P.M., Pollom, R., Pacoureau, N., Herman, K., Carlson, J.K., Yin, J.S.,
+Kindsvater, H.K. and Dulvy, N.K. (2020a). Estimating IUCN Red List population reduction: JARA - a decision-support
+tool applied to pelagic sharks. *Conservation Letters* 13, e12688. https://doi.org/10.1111/conl.12688
+
+Sherley, R.B., Crawford, R.J.M., de Blocq, A.D., Dyer, B.M., Geldenhuys, D., Hagen, C., Kemper, J., Makhado, A.B.,
+Pichegru, L., Tom, D., Upfold, L., Visagie, J., Waller, L.J. and Winker, H. (2020b). The conservation status and
+population decline of the African penguin deconstructed in space and time. *Ecology and Evolution* 10, 8506-8516.
+https://doi.org/10.1002/ece3.6554
+
+STECF (2022). Suitability study of the Bayesian state-space model 'JARA' for stock status indicator estimation
+(STECF-Adhoc-22-02). Winker, H., Kupschus, S., Konrad, C., Gras, M. and Mannini, A. (eds). Scientific, Technical and
+Economic Committee for Fisheries, Publications Office of the European Union, Luxembourg.
+
+Thorson, J.T. (2019). Guidance for decisions using the Vector Autoregressive Spatio-Temporal (VAST) package in stock,
+ecosystem, habitat and climate assessments. *Fisheries Research* 210, 143-161.
+
+Thygesen, U.H., Albertsen, C.M., Berg, C.W., Kristensen, K. and Nielsen, A. (2017). Validation of ecological state
+space models using the Laplace approximation. *Environmental and Ecological Statistics* 24, 317-339.
+
+Winker, H., Pacoureau, N. and Sherley, R.B. (2020). JARA: 'Just Another Red-List Assessment'. *bioRxiv* 672899.
+https://doi.org/10.1101/672899
+
+Winker, H., Cardinale, M., Sharma, R., Kell, L.T., Mosqueira, I. and Griffiths, C. (2026). Assessing the progress of
+stock rebuilding in the Northeast Atlantic against levels that can produce maximum sustainable yield. *Fish and
+Fisheries*. https://doi.org/10.1111/faf.70066

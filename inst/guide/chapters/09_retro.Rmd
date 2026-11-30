@@ -1,0 +1,25 @@
+# Retrospective analysis
+
+`jr2_retro()` refits the model with the last years removed, with all settings (including GL) unchanged. It returns
+the trajectories with Mohn's rho, the Red List table of each peel and a hindcast cross-validation: each peel predicts
+the first removed year of every index, compared with the naive prediction (the last observed value) by the mean
+absolute scaled error, MASE (Kell et al. 2021). MASE < 1 means the model predicts better than the naive guess.
+
+```{r retro-fit}
+rt <- jr2_retro(fit, peels = 1:5)
+rt
+```
+
+```{r retro-plot}
+jr2plot_retro(rt)
+```
+
+The Red List status by terminal year shows whether the assessment would have been the same with the data of earlier
+years:
+
+```{r retro-iucn, fig.height = 4}
+jr2plot_retroiucn(rt)
+```
+
+> **Check.** |Mohn's rho| above about 0.2 or a status that changes with one or two years of data means the
+> result is sensitive to the most recent observations; report it.

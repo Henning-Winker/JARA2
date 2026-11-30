@@ -1,0 +1,27 @@
+# Projections
+
+Projections complete the assessment window of short series (A1/A2) and give the A3 and A4 windows. Beyond the last
+year the state continues with the mean rate of change $\bar r$ of a reference period, damped near a carrying capacity
+$K$ (as in JARA):
+
+$$x_{t+1} = x_t + \bar r \left[1 - \left(N_t/K\right)^\theta\right]$$
+
+| Argument | Options |
+|---|---|
+| `proj.r` | `"all"` (mean rate over all years; default), `"GL1"` (last GL years), a number of recent years, `"mean"` (estimated $\mu$ of the last time block) |
+| `proj.mod` | `"theta10"` (default), `"logistic"` ($\theta = 1$), a numeric $\theta$, or `"none"` (no K) |
+| `pk.prior` | lognormal prior c(median, log-SD) on current (maximum) abundance relative to K; default c(0.25, 0.1), i.e. K about 4 times the maximum |
+| `pk.yr` | years over which the maximum is taken (default all) |
+| `proj.stoch` | add process error to the projection |
+
+With $\theta = 10$ the carrying capacity only matters close to K, so it mainly caps unrealistic growth. For the Cape
+mountain zebra, which grew more than 20-fold in protected areas:
+
+```{r proj-zebra}
+zeb <- jara2(jrdat$Mountain_zebra$I, model.type = "census", GL = 15, fixed.obsE = 0.1, silent = TRUE)
+zeb$r.prj
+jr2plot_trj(zeb)
+```
+
+> **Check.** A3 and A4 rest on the projection, i.e. on the assumption that the recent rate of change continues.
+> Compare `proj.r = "all"` and `"GL1"`; if the status changes, report both.

@@ -1,0 +1,75 @@
+---
+title: "JARA2 user guide"
+subtitle: "Bayesian state-space population trend analysis for IUCN Red List assessments in RTMB"
+author: "Henning Winker, Richard Sherley and Nathan Pacoureau"
+date: "`r format(Sys.Date(), '%d %B %Y')`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    number_sections: true
+    math_method: mathml
+    highlight: tango
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.align = "center",
+                      fig.width = 7, fig.height = 4.5, message = FALSE, warning = FALSE)
+```
+
+```{css, echo = FALSE}
+blockquote {
+  font-size: 0.9em;
+  color: #555;
+  background: none;
+  margin: 0.5em 0;
+  padding: 0.3em 0.9em;
+  border-left: 3px solid #ddd;
+}
+blockquote p { margin-bottom: 0.4em; }
+```
+
+<!-- The chapters are in chapters/; edit them there. Render with inst/guide/render_guide.R -->
+
+```{r child = "chapters/01_introduction.Rmd"}
+```
+
+```{r child = "chapters/02_quick_start.Rmd"}
+```
+
+```{r child = "chapters/03_data.Rmd"}
+```
+
+```{r child = "chapters/04_model.Rmd"}
+```
+
+```{r child = "chapters/05_iucn.Rmd"}
+```
+
+```{r child = "chapters/06_census.Rmd"}
+```
+
+```{r child = "chapters/07_projections.Rmd"}
+```
+
+```{r child = "chapters/08_diagnostics.Rmd"}
+```
+
+```{r child = "chapters/09_retro.Rmd"}
+```
+
+```{r child = "chapters/10_nuts.Rmd"}
+```
+
+```{r child = "chapters/11_from_jara.Rmd"}
+```
+
+```{r child = "chapters/11b_applications.Rmd"}
+```
+
+```{r child = "chapters/12_equations.Rmd"}
+```
+
+```{r child = "chapters/13_references.Rmd"}
+```

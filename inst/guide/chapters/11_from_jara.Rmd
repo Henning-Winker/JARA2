@@ -1,0 +1,42 @@
+# Moving from JARA
+
+`jara2()` replaces `build_jara()` + `fit_jara()` and takes the same arguments. A JARA input converts directly:
+
+```{r from-jara, eval = FALSE}
+jrin <- JARA::build_jara(I = jrdat$Afr_penguin$I, GL = 9.9, model.type = "census")
+fit  <- jara2(jrin)              # or jarainput2jara2(jrin)
+```
+
+| JARA | JARA2 |
+|---|---|
+| `build_jara(...)` + `fit_jara()` | `jara2(...)` with the same arguments |
+| `iucn(fit)`, `jrplot_iucn()` | `fit$iucn`, `jr2_iucn()`, `jr2plot_iucn()` |
+| `jara_hindcast()`, `jrplot_retrobias()`, `jrplot_retroiucn()` | `jr2_retro()`, `jr2plot_retro()`, `jr2plot_retroiucn()` |
+| `jrplot_fits()`, `jrplot_logfits()` | `jr2plot_fits()`, `jr2plot_fits(log = TRUE)` |
+| `jrplot_poptrj()`, `jrplot_trjfit()` | `jr2plot_trj()`, `jr2plot_components()` |
+| `jrplot_changes()`, `jrplot_timeblock()`, `jrplot_PPC()` | `jr2plot_changes()`, `jr2plot_timeblock()`, `jr2plot_ppc()` |
+| `jrplot_residuals()`, `jrplot_runstest()`, `jr_runs()` | `jr2plot_residuals()`, `jr2plot_runs()`, `jr2_diags()`, `jr_runs()` |
+| `jointindex()`, `jrplot_jointindex()` | `jr2_jointindex()`, `jr2plot_jointindex()` |
+| `fit$posteriors$pop.change`, `fit$trj`, `fit$fits`, `fit$pars` | same slots |
+
+Not carried over: `proc.pen` (replaced by the lognormal prior on the process SD), `backcast.na` and
+`proj.yrs.user` (the projection length follows from GL; set `proj.yrs` if needed).
+
+## Validation against JARA 1.1.3
+
+All eight example datasets, run with JARA 1.1.3 (JAGS, 3 chains of 9000 iterations) and JARA2 with the same settings
+and `window = "jara"`. Values are JARA / JARA2 (scripts in `inst/validation/`):
+
+```{r from-jara-val, echo = FALSE}
+val <- utils::read.csv(system.file("validation", "jara_vs_jara2.csv", package = "JARA2"))
+val <- val[val$window == "jara", ]
+val$change <- paste0(round(val$change.JARA, 1), " / ", round(val$change.JARA2, 1))
+val$time.s <- val$time
+knitr::kable(val[, c("dataset", "type", "GL", "change", "CR", "EN", "VU", "LC", "status", "sigma", "time.s")],
+             row.names = FALSE, col.names = c("Dataset", "Type", "GL", "Change (%)", "CR", "EN", "VU", "LC",
+                                              "Status", "Process SD", "Run time (s)"))
+```
+
+Status agrees in all eight cases and the category probabilities within a few percentage points. The process SD at the
+posterior mode is smaller than JAGS's posterior median for the series with little process noise (smoothhound,
+skate), which narrows the change distribution slightly; NUTS samples the full posterior.

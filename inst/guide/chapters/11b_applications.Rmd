@@ -1,0 +1,111 @@
+# Applications
+
+JARA has been used for Red List assessments of seabirds and sharks, for global and regional indicators of abundance
+change, and for monitoring fisheries policy. This chapter summarises the published applications and shows how each
+set-up is specified in JARA2.
+
+| Application | Data | JARA set-up | JARA2 |
+|---|---|---|---|
+| Cape gannet (Sherley et al. 2019) | nest counts at six colonies | census | `model.type = "census"` |
+| Pelagic sharks (Sherley et al. 2020a) | regional CPUE and survey indices | relative; global trend from regional indices | `model.type = "relative"`, or census with regions as components |
+| African penguin (Sherley et al. 2020b) | 40 years of colony counts | census; refits by region and period | census; `components`; `start.year` / `end.year` |
+| Oceanic sharks and rays (Pacoureau et al. 2021) | 57 abundance series, 18 species | relative, one fit per series, aggregated | `jara2()` per series; `fit$rates` |
+| Global chondrichthyan reassessment (Dulvy et al. 2021) | abundance series of 111 mainly temperate, wide-ranging species | relative, one fit per species | `jara2()` per species; `fit$iucn` |
+| Southwest Indian Ocean endemics (Pollom et al. 2024) | South African west and south coast survey indices | relative; change over 3 GL as decision support | `model.type = "relative"` (cf. `jrdat$Yellowspot_skate`) |
+| Coastal sharks (Pacoureau et al. 2023) | US Atlantic indices | time block at 1993 | `timeblock = 1993`; `jr2plot_timeblock()` |
+| North Sea fishes (Grüss et al. 2024) | VAST survey indices with SEs | relative, VAST uncertainty propagated | `se` from VAST; `jr2_jointindex()` |
+| CFP stock status indicators (STECF 2022) | F/FMSY and SSB series of many stocks | mixed trends, bootstrapped across stocks | `model.type = "mixed.trends"` + `jr2_mixed()` |
+| Northeast Atlantic rebuilding (Winker et al. 2026) | F/FMSY and B/BMSY of 73 ICES stocks | mixed trends; proportion of stocks above reference points | `jr2_mixed(threshold = c(0.8, 1))` |
+
+## Seabird colonies: census counts
+
+The Cape gannet assessment combined nest counts (area occupied times nest density) at the six colonies, which give
+an absolute population size, into a total. JARA suggested Vulnerable under A2 and showed that the rate of decrease in
+the most recent generation exceeded that of the previous one. The data are in `jrdat`:
+
+```{r app-gannet}
+gan <- jara2(jrdat$Cape_gannet$I, model.type = "census", GL = 18.3, fixed.obsE = 0.1, silent = TRUE)
+gan$iucn$table[1, c("criterion", "change", "lci", "uci", "EN", "VU", "LC", "status")]
+summary(gan)$annual.change.pct
+```
+
+For the African penguin, the overall decline was deconstructed in space and time by refitting to regional subsets of
+the colonies and to subperiods. In JARA2, subset the columns of `I` (regions) or use `start.year` / `end.year`
+(periods); `jr2plot_components()` shows the colony trajectories.
+
+## Regional indices of wide-ranging species
+
+For circumglobal sharks, regional abundance indices (CPUE, surveys) were combined into an index of global population
+change and the change over three generations, discussed with experts at Red List workshops. Indices of the same
+population with different scales go into one relative fit. Where regions are separate subpopulations with absolute
+abundance estimates, a census fit sums them. For indices from regions of very different size that cannot be scaled
+to abundance, a mixed-trend fit gives the geometric-mean trend.
+
+## Many species: indicators of abundance change
+
+The Living Planet Index and Red List Index for oceanic sharks and rays were built from JARA fits to 57 abundance
+series of 18 species, and showed a 71% decline in global abundance since 1970. Each series is fitted separately and
+the posterior rates of change are aggregated:
+
+```{r app-lpi, eval = FALSE}
+fits <- lapply(series, function(s) jara2(s$I, s$SE, GL = s$GL, silent = TRUE))
+rates <- sapply(fits, function(f) f$rates$r.All.yrs)     # posterior draws of the annual rate, per series
+```
+
+## Red List reassessments of many species
+
+In the global reassessment of all 1,199 sharks, rays and chimaeras (Dulvy et al. 2021), JARA estimated the population
+reduction over three generations for 111 species with abundance series, mostly temperate and wide-ranging species
+such as tope and smooth skate. In the assessment of the endemic sharks and rays of the southwest Indian Ocean (Pollom
+et al. 2024), JARA fits to the South African west and south coast demersal surveys provided the change over 3 GL as
+decision support at the Red List workshop, the set-up of the yellowspotted skate example in this guide. For such
+batches, fit each species with its own GL and collect the IUCN tables:
+
+```{r app-batch, eval = FALSE}
+tab <- do.call(rbind, lapply(names(species), function(nm){
+  s <- species[[nm]]
+  f <- jara2(s$I, s$SE, GL = s$GL, GL.cv = s$GL.cv, assessment = nm, silent = TRUE)
+  data.frame(species = nm, f$iucn$table[f$iucn$table$criterion == "A2", ], converged = f$convergence$ok)
+}))
+```
+
+## Management effects: time blocks
+
+To test the effect of the 1993 Fishery Management Plan for Sharks of the Atlantic Ocean, the rate of change of eleven
+coastal sharks was estimated separately before and after 1993:
+
+```{r app-tb, eval = FALSE}
+fit <- jara2(I, se, GL = GL, timeblock = 1993)
+fit$pars[grepl("^mu", fit$pars$parameter), ]    # rate before and after 1993
+jr2plot_timeblock(fit)
+mean(fit$draws$mu[, 2] > fit$draws$mu[, 1])     # probability that the rate increased
+```
+
+## Survey indices from spatio-temporal models
+
+Grüss et al. (2024) coupled VAST (Thorson 2019) with JARA: VAST standardises survey data into abundance indices
+with standard errors, which JARA uses as input so that the index uncertainty is propagated to the Red List
+probabilities. In JARA2, pass the VAST index and its log-scale SE as `I` and `se` (`fixed.obsE` small, e.g. 0.01).
+
+## Fisheries indicators: mixed trends across stocks
+
+For the monitoring of the Common Fisheries Policy (STECF 2022) JARA was extended with the mixed-trend option: each
+stock's indicator (F/FMSY, or SSB relative to a reference year) follows its own state-space trend, missing years are
+predicted from that trend rather than an average year effect, and the stocks are combined into a joint indicator with
+a bootstrap across stocks. Winker et al. (2026) used the same approach for the joint trajectories of F/FMSY and
+B/BMSY of 73 ICES stocks, and for the proportion of stocks above BMSY.
+
+In JARA2, fit the indicator series with `model.type = "mixed.trends"` (each series its own state, q = 1, so the
+states stay on the indicator scale) and combine them with `jr2_mixed()`:
+
+```{r app-mixed, eval = FALSE}
+# I: data.frame(year, stock1, stock2, ...) of B/BMSY (or F/FMSY); se: their log-scale SEs, if available
+fit <- jara2(I, se, model.type = "mixed.trends", GL = 5, criteria = "A2")
+mx  <- jr2_mixed(fit, scale = "geomean", bootstrap = TRUE, coverage = "observed", threshold = c(0.8, 1))
+mx$trj       # joint B/BMSY with credible interval
+mx$prop      # proportion of stocks above 0.8 and 1 BMSY
+jr2plot_mixed(mx, ref = 1)
+```
+
+`coverage = "observed"` uses a stock only in the years it was assessed; `"all"` uses the state-space predictions for
+missing years, which corrects for years with incomplete coverage.

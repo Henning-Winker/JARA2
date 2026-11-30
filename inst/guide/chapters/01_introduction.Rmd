@@ -1,0 +1,41 @@
+# Introduction
+
+JARA (*Just Another Red-list Assessment*; Sherley et al. 2020a; Winker, Pacoureau and Sherley 2020) is a Bayesian
+state-space tool that brings the uncertainty of abundance trends into IUCN Red List assessments under criterion A
+(population reduction). It fits a random walk with drift to log abundance, observed through one or more relative
+abundance indices (CPUE, surveys) or census counts, and expresses the change over three generation lengths (GL) as
+probabilities of the Red List categories.
+
+JARA2 is the next generation. The model and the argument names are those of JARA, and results reproduce JARA 1.x
+([Moving from JARA](#moving-from-jara)). What changes:
+
+- **Engine.** RTMB (Kristensen 2024) in place of JAGS: the posterior mode with the states integrated out by the
+  Laplace approximation, and draws from the joint posterior of parameters and states. A fit takes 1-5 seconds.
+  The same model can be sampled with NUTS (tmbstan).
+- **All of criterion A.** A1 and A2 (past reduction), A3 (projected) and A4 (any window through the present).
+- **Generation length uncertainty.** `GL.cv` gives the GL a distribution; each posterior draw gets its own GL and
+  assessment window, so the category probabilities include the uncertainty in GL.
+- **IUCN window.** The change is measured over exactly max(3 GL, 10 years); `window = "jara"` keeps JARA's
+  convention.
+- **Census components.** Several series can observe the same subpopulation (e.g. ground and aerial counts).
+- **Diagnostics.** One-step-ahead (OSA) residuals, runs tests, posterior predictive checks, retrospective analysis
+  with Mohn's rho and the retrospective Red List status, and hindcast cross-validation.
+- **Graphics.** ggplot2 (`jr2plot_*()`).
+
+## Installation
+
+```{r install, eval = FALSE}
+# install.packages("remotes")
+remotes::install_github("Henning-Winker/JARA2")
+```
+
+NUTS needs `tmbstan` (and `rstan`) in addition. Nothing else, and no JAGS, is needed.
+
+```{r load}
+library(JARA2)
+data(jrdat)
+names(jrdat)
+```
+
+`jrdat` holds the eight example datasets of JARA; `jara.examples` the settings used with them (generation
+length, model type, additional observation error).

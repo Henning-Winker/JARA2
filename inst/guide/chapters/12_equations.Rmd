@@ -1,0 +1,38 @@
+# Model equations
+
+**State.** Log abundance of component $k$ (one component in a relative model) in year $t$:
+
+$$x_{k,t} = x_{k,t-1} + \mu_{k,b(t)} - b\,\frac{\sigma_k^2}{2} + \epsilon_{k,t}$$
+
+with $b = 1$ if `bias.correct` (default) and $\mu_{k,b(t)}$ the mean rate of change of time block $b(t)$. Process
+deviations $\epsilon_{k,2} \sim N(0, \sigma_k^2)$ and $\epsilon_{k,t} \sim N(\rho\,\epsilon_{k,t-1}, \sigma_k^2(1-\rho^2))$,
+with $\rho = 0$ by default (JARA). The first state has a diffuse prior, $x_{k,1} \sim N(\hat x_{k,1}, 5^2)$.
+
+**Observations.** Index $i$ of component $k(i)$:
+
+$$\log I_{i,t} \sim N\left(x_{k(i),t} + \log q_i,\; se_{i,t}^2 + fixed.obsE^2 + \tau_{v(i)}^2\right)$$
+
+with $q_i = 1$ for the anchor index of each component and $v(i)$ the variance set of index $i$.
+
+**Population.** $N_t = \exp(x_{1,t})$ (relative), $\sum_k \exp(x_{k,t})$ (census), or
+$\exp\left(\frac{1}{K}\sum_k x_{k,t}\right)$ (mixed trends).
+
+**Projection.** For $t > T$ (last data year):
+
+$$x_{k,t+1} = x_{k,t} + \bar r_k\left[1 - \exp\left(\theta(x_{k,t} - \log K_k)\right)\right] \;[+\;\epsilon_{k,t+1} - \sigma_k^2/2]$$
+
+$\bar r_k = (x_{k,T} - x_{k,T_0})/(T - T_0)$ over the `proj.r` window, $\log K_k = \max_{t \in pk.yr} x_{k,t} - \log pk_k$,
+$\log pk_k \sim N(\log pk.mu, pk.cv^2)$. The maximum is a smooth approximation (log-sum-exp) so that it is
+differentiable.
+
+**Change.** For draw $j$ with generation length $GL_j$, window $W_j = \max(3 GL_j, 10)$ and window end $E$:
+
+$$C_j = 100\left[\frac{\tilde N_{j}(E)}{\tilde N_{j}(E - W_j)} - 1\right]$$
+
+where $\tilde N$ is the centred 3-year median of $N$, interpolated log-linearly at non-integer years. The category
+probabilities are the proportions of draws in each category.
+
+**Estimation.** The posterior mode of the fixed effects ($\mu$, $\log\sigma$, $\log\tau$, $\log q$, $\rho$,
+$\log pk$) with the states integrated out by the Laplace approximation (RTMB), then $n$ draws from
+$N(\hat\theta, H^{-1})$, where $H$ is the joint precision matrix of the fixed effects and the states at the mode; or
+NUTS draws from the joint posterior.
