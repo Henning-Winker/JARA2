@@ -71,7 +71,8 @@ diagnostics are the JABBA3 functions (\link{jrplots_jb3}); \code{\link[=jaraplot
 \item \code{jrplot_iucn()}: posterior of the change over the assessment window on the IUCN category bands
 \item \code{jrplot_criteria()}: category probabilities for each criterion evaluated, with the status
 \item \code{jrplot_rolling()}: change over the assessment window for every end year (\code{jr2_rolling()}) on the IUCN bands
-\item \code{jrplot_timeblock()}: mean rate of change before and after the timeblock year(s)
+\item \code{jrplot_timeblock()}: posteriors of the mean annual rate of change in each time block (\code{\link[=jr2_timeblock]{jr2_timeblock()}}); block
+boundaries are marked in \code{jrplot_poptrj()} and \code{jrplot_rate()}, which also shows the block means (dark red)
 }
 }
 \examples{

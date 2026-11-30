@@ -25,14 +25,27 @@ The total observation variance is $se^2 + fixed.obsE^2 + \tau^2$.
 
 ## Time blocks
 
-`timeblock` lets the mean rate of change take a new value after the given year(s), for a known change in
-management or habitat:
+`timeblock` lets the mean rate of change take a new value after each given year, e.g. for changes in management or
+habitat; several years give several blocks. For the smoothhound shark, with breaks after 1998 and 2008:
 
 ```{r model-tb}
-fit_tb <- jara2(skate$I, skate$SE, GL = 12, timeblock = 2003, silent = TRUE)
-fit_tb$pars[1:2, ]
-jrplot_timeblock(fit_tb)
+sh <- jrdat$SmoothhoundShark
+fit_tb <- jara2(sh$I, sh$SE, GL = 13.7, timeblock = c(1998, 2008), silent = TRUE)
+jr2_timeblock(fit_tb)
 ```
+
+`jr2_timeblock()` gives the mean annual rate of change of the population in each block with its credible interval,
+the probability of an increase (`P.increase`), and the probability that the rate is higher than in the block before
+(`P.faster`). The block boundaries are marked in the trajectory and rate plots, and the rate plot shows the block
+means (dark red):
+
+```{r model-tb-plot, fig.height = 7.5}
+patchwork::wrap_plots(jrplot_rate(fit_tb), jrplot_timeblock(fit_tb), ncol = 1)
+```
+
+The projection uses the rate of change of the last block (`proj.r` is restricted to it). In `plot(fit)` the
+`"timeblock"` panel can replace the rate-of-change panel: `jaraplot2(fit_tb, panels = c("poptrj", "timeblock",
+"state", "trjobs", "residuals", "iucn"))`.
 
 ## Priors
 

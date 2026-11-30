@@ -38,7 +38,8 @@
 #' - `jrplot_iucn()`: posterior of the change over the assessment window on the IUCN category bands
 #' - `jrplot_criteria()`: category probabilities for each criterion evaluated, with the status
 #' - `jrplot_rolling()`: change over the assessment window for every end year (`jr2_rolling()`) on the IUCN bands
-#' - `jrplot_timeblock()`: mean rate of change before and after the timeblock year(s)
+#' - `jrplot_timeblock()`: posteriors of the mean annual rate of change in each time block ([jr2_timeblock()]); block
+#'   boundaries are marked in `jrplot_poptrj()` and `jrplot_rate()`, which also shows the block means (dark red)
 #' @param fit a [jara2()] fit (or index data for `jrplot_indices`, see [jr2_data()])
 #' @param log plot on log scale
 #' @param projection show the projection years
@@ -90,7 +91,7 @@ jrplot_poptrj <- function(fit, projection = TRUE, obs = TRUE, stacked = FALSE, .
   if(projection && nrow(pr) > 1)
     p <- p + ggplot2::geom_ribbon(data = pr, ggplot2::aes(ymin = .data$lci, ymax = .data$uci), fill = "dodgerblue", alpha = 0.15) +
       ggplot2::geom_line(data = pr, colour = "dodgerblue", linewidth = 0.6, linetype = 2)
-  p <- p + ggplot2::geom_line(linewidth = 0.6)
+  p <- p + ggplot2::geom_line(linewidth = 0.6) + .tb_layers(fit)
   gl <- data.frame(year = last - (1:3)*GL, lab = paste0(1:3, "GL")); gl <- gl[gl$year >= min(fit$yr), ]
   if(nrow(gl)) p <- p + ggplot2::geom_vline(data = gl, ggplot2::aes(xintercept = .data$year), colour = "grey40", linetype = 3) +
     ggplot2::geom_label(data = gl, ggplot2::aes(x = .data$year, y = Inf, label = .data$lab), vjust = 1.2, size = 2.5,
@@ -139,8 +140,15 @@ jrplot_rate <- function(fit, ...){
   r <- 100*(exp(L[, -1, drop = FALSE] - L[, -ncol(L), drop = FALSE]) - 1)
   q <- apply(r, 2, .qs, cr = fit$settings$credibility)
   d <- data.frame(year = fit$yr[-1], est = q[2, ], lci = q[1, ], uci = q[3, ], pr = colMeans(r > 0))
+  tb <- if(length(fit$settings$timeblock)) jr2_timeblock(fit) else NULL
   ggplot2::ggplot(d, ggplot2::aes(.data$year, .data$est)) +
     ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$lci, ymax = .data$uci), fill = "grey45", alpha = 0.35) +
+    (if(!is.null(tb)) list(
+      ggplot2::geom_rect(data = tb, ggplot2::aes(xmin = .data$start, xmax = .data$end, ymin = .data$lci, ymax = .data$uci),
+                         inherit.aes = FALSE, fill = "darkred", alpha = 0.2),
+      ggplot2::geom_segment(data = tb, ggplot2::aes(x = .data$start, xend = .data$end, y = .data$rate, yend = .data$rate),
+                            inherit.aes = FALSE, colour = "darkred", linewidth = 1),
+      .tb_layers(fit))) +
     ggplot2::geom_hline(yintercept = 0, linetype = 2) + ggplot2::geom_line(linewidth = 0.6) +
     ggplot2::geom_point(ggplot2::aes(fill = .data$pr), shape = 21, size = 1.6) +
     ggplot2::scale_fill_gradient2(low = "#d50102", mid = "white", high = "#1a9850", midpoint = 0.5, limits = c(0, 1),
@@ -244,17 +252,49 @@ jrplot_rolling <- function(fit, criterion = "A2", ...){
 #' @rdname jrplots
 #' @export
 jrplot_timeblock <- function(fit, ...){
-  if(!length(fit$settings$timeblock)) stop("no timeblock in this fit", call. = FALSE)
-  nb <- length(fit$settings$timeblock) + 1; lab <- .tb_lab(fit$yr, fit$settings$timeblock)
-  l <- do.call(rbind, lapply(seq_along(fit$components), function(k) do.call(rbind, lapply(seq_len(nb), function(b)
-    data.frame(component = fit$components[k], block = lab[b], x = 100*(exp(fit$draws$mu[, (k - 1)*nb + b]) - 1))))))
-  l$block <- factor(l$block, lab); cols <- stats::setNames(.cols(nb), lab)
-  p <- ggplot2::ggplot(l, ggplot2::aes(.data$x, colour = .data$block, fill = .data$block)) +
-    ggplot2::geom_density(alpha = 0.35) + ggplot2::geom_vline(xintercept = 0, linewidth = 0.8) +
+  tb <- jr2_timeblock(fit); d <- attr(tb, "draws")
+  lab <- paste0(tb$block, " (P(increase) = ", sprintf("%.2f", tb$P.increase), ")")
+  l <- do.call(rbind, lapply(seq_len(nrow(tb)), function(b) data.frame(block = lab[b], x = d[, b])))
+  l$block <- factor(l$block, lab); cols <- stats::setNames(.cols(nrow(tb)), lab)
+  ggplot2::ggplot(l, ggplot2::aes(.data$x, colour = .data$block, fill = .data$block)) +
+    ggplot2::geom_density(alpha = 0.35, adjust = 1.5) + ggplot2::geom_vline(xintercept = 0, linewidth = 0.8) +
     ggplot2::scale_fill_manual(values = cols, name = NULL) + ggplot2::scale_colour_manual(values = cols, name = NULL) +
     ggplot2::labs(x = "Mean annual rate of change (%)", y = "Density") + .th() + ggplot2::theme(legend.position = "right")
-  if(length(fit$components) > 1) p <- p + ggplot2::facet_wrap(~component, scales = "free")
-  p
+}
+
+#' Rates of change by time block
+#'
+#' For a fit with `timeblock` year(s): the mean annual rate of change of the population (%) in each block, from the
+#' posterior draws of the population total (the mean log change between the first and last year of the block), with
+#' its credible interval and the probability of an increase, and the probability that the rate increased from each
+#' block to the next (e.g. after a management measure, as in Pacoureau et al. 2023). Without time blocks the whole
+#' series is one block.
+#' @param fit a [jara2()] fit
+#' @return data.frame(block, start, end, rate, lci, uci, P.increase, P.faster) with the draws in attribute "draws"
+#' @examples
+#' data(jrdat)
+#' s <- jrdat$SmoothhoundShark
+#' fit <- jara2(s$I, s$SE, GL = 13.7, timeblock = c(1998, 2008), silent = TRUE)
+#' jr2_timeblock(fit)
+#' @export
+jr2_timeblock <- function(fit){
+  yrs <- fit$yr; tbk <- fit$settings$timeblock
+  b0 <- c(min(yrs), tbk); b1 <- c(tbk, max(yrs))                  # block b covers the changes from b0 to b1
+  L <- fit$draws$logN; pos <- function(y) match(y, fit$pyr)
+  D <- sapply(seq_along(b0), function(b) 100*(exp((L[, pos(b1[b])] - L[, pos(b0[b])])/(b1[b] - b0[b])) - 1))
+  D <- matrix(D, nrow(L))
+  q <- apply(D, 2, .qs, cr = fit$settings$credibility)
+  out <- data.frame(block = .tb_lab(yrs, tbk), start = b0, end = b1, rate = q[2, ], lci = q[1, ], uci = q[3, ],
+                    P.increase = colMeans(D > 0), P.faster = c(NA, if(ncol(D) > 1) colMeans(D[, -1, drop = FALSE] > D[, -ncol(D), drop = FALSE])))
+  attr(out, "draws") <- D
+  out
+}
+
+# time block boundaries for the trajectory and rate plots
+.tb_layers <- function(fit){
+  tbk <- fit$settings$timeblock
+  if(!length(tbk)) return(NULL)
+  list(ggplot2::geom_vline(xintercept = tbk, colour = "darkred", linetype = 4, linewidth = 0.5))
 }
 
 #' Retrospective plots
@@ -309,7 +349,8 @@ jrplot_retroiucn <- function(rt, criterion = NULL, ...){
 #' @param type `"full"` (6 panels) or `"simple"` (4 panels); ignored when `panels` is given
 #' @param criterion IUCN criterion of the IUCN panel (`"A2"` or `"A1"`; default the first evaluated)
 #' @param panels panel names, in order: any of `"poptrj"`, `"poptrj.obs"`, `"rate"`, `"state"`, `"trjobs"`, `"residuals"`, `"iucn"`,
-#'   `"changes"`, `"criteria"`, `"procdev"`, `"jointindex"`, `"components"`, `"fits"`, `"runs"`, `"indices"`, `"rolling"`
+#'   `"changes"`, `"timeblock"`, `"criteria"`, `"procdev"`, `"jointindex"`, `"components"`, `"fits"`, `"runs"`, `"indices"`,
+#'   `"rolling"`
 #' @param ncol number of columns
 #' @param base_size font size
 #' @return a patchwork (or a list of ggplots if patchwork is not installed)
@@ -356,6 +397,7 @@ jaraplot2 <- function(fit, type = c("full", "simple"), criterion = NULL, panels 
       rolling = ttl(jrplot_rolling(fit, crit) + ggplot2::labs(y = "Change (%)"),
                     paste0("Change over ", round(stats::median(.jr2_W(fit)), 1), " years by end year")),
       procdev = ttl(jrplot_procdev(fit), "Process deviation"),
+      timeblock = ttl(jrplot_timeblock(fit) + ggplot2::labs(x = "Mean annual rate of change (%)"), "Rate of change by time block", inside),
       residuals = ttl(jrplot_residuals(fit), "OSA residuals"),
       jointindex = ttl(jrplot_jointindex(fit), "Joint index"),
       components = ttl(jrplot_components(fit, overlay = TRUE), "Components", if(length(fit$components) <= 6) .inside() else "none"),

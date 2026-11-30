@@ -43,6 +43,11 @@ test_that("GL uncertainty widens the change distribution, not its centre", {
 test_that("timeblock, AR(1) and options run", {
   f <- fit_skate(timeblock = 2005)
   expect_equal(sum(grepl("^mu", f$pars$parameter)), 2)
+  f3b <- fit_skate(timeblock = c(2000, 2010))
+  tb <- jr2_timeblock(f3b)
+  expect_equal(nrow(tb), 3)
+  expect_true(all(tb$P.increase >= 0 & tb$P.increase <= 1))
+  expect_s3_class(jrplot_timeblock(f3b), "ggplot"); expect_s3_class(jrplot_rate(f3b), "ggplot")
   f2 <- fit_skate(rho = "est", variance.weighting = "model", sigma.proc.fixed = FALSE)
   expect_true("rho" %in% f2$pars$parameter)
   f3 <- fit_skate(proj.mod = "none", proj.r = "GL1", proj.stoch = TRUE)

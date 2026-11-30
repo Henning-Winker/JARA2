@@ -75,10 +75,10 @@ To test the effect of the 1993 Fishery Management Plan for Sharks of the Atlanti
 coastal sharks was estimated separately before and after 1993:
 
 ```{r app-tb, eval = FALSE}
-fit <- jara2(I, se, GL = GL, timeblock = 1993)
-fit$pars[grepl("^mu", fit$pars$parameter), ]    # rate before and after 1993
+fit <- jara2(I, se, GL = GL, timeblock = 1993)  # several breaks: timeblock = c(1993, 2008)
+jr2_timeblock(fit)                              # rate per block, P(increase), P(rate higher than before)
 jrplot_timeblock(fit)
-mean(fit$draws$mu[, 2] > fit$draws$mu[, 1])     # probability that the rate increased
+jrplot_rate(fit)                                # annual rates with the block means
 ```
 
 ## Survey indices from spatio-temporal models
