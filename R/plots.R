@@ -296,13 +296,14 @@ jrplot_retroiucn <- function(rt, criterion = NULL, ...){
 
 #' JARA2 summary plot with selectable panels
 #'
-#' A grid of panels (3 x 3 by default), as `JABBA3::jabbaplot3()`: population trajectory (with the q-scaled
-#' indices), annual rate of change, rate-of-change posteriors / IUCN plot (first criterion), category probabilities by
-#' criterion, change over the assessment window by end year / process deviations, OSA residuals and the joint index
-#' (relative models) or the component trajectories (census and mixed models). `plot(fit)` calls `jaraplot2(fit)`.
+#' A grid of panels (3 x 3 by default), as `JABBA3::jabbaplot3()`: population trajectory, annual rate of change,
+#' current and projected state relative to the first years / trend with the q-scaled indices (relative models) or the
+#' component trajectories with their observations (census and mixed models), OSA residuals, rate-of-change posteriors /
+#' IUCN plot (first criterion), category probabilities by criterion, change over the assessment window by end year.
+#' `plot(fit)` calls `jaraplot2(fit)`.
 #' @param fit a [jara2()] fit
-#' @param panels panel names, in order: any of `"poptrj"`, `"rate"`, `"changes"`, `"iucn"`, `"criteria"`, `"rolling"`,
-#'   `"procdev"`, `"residuals"`, `"jointindex"`, `"components"`, `"fits"`, `"runs"`, `"indices"`
+#' @param panels panel names, in order: any of `"poptrj"`, `"rate"`, `"state"`, `"trjobs"`, `"residuals"`, `"changes"`,
+#'   `"iucn"`, `"criteria"`, `"rolling"`, `"procdev"`, `"jointindex"`, `"components"`, `"fits"`, `"runs"`, `"indices"`
 #' @param ncol number of columns
 #' @param base_size font size
 #' @return a patchwork (or a list of ggplots if patchwork is not installed)
@@ -313,8 +314,7 @@ jrplot_retroiucn <- function(rt, criterion = NULL, ...){
 #' jaraplot2(fit, panels = c("poptrj", "iucn", "criteria", "rolling"), ncol = 2)
 #' @export
 jaraplot2 <- function(fit, panels = NULL, ncol = NULL, base_size = 9){
-  if(is.null(panels)) panels <- c("poptrj", "rate", "changes", "iucn", "criteria", "rolling", "procdev", "residuals",
-                                  if(fit$model.type == "relative") "jointindex" else "components")
+  if(is.null(panels)) panels <- c("poptrj", "rate", "state", "trjobs", "residuals", "changes", "iucn", "criteria", "rolling")
   if(is.null(ncol)) ncol <- if(length(panels) <= 4) 2 else 3
   th <- .th(base_size)
   ttl <- function(p, t, legend = "none"){                 # strip title as on the facetted JABBA3 panels
@@ -328,7 +328,11 @@ jaraplot2 <- function(fit, panels = NULL, ncol = NULL, base_size = 9){
   one <- function(pn){
     t0 <- if(fit$model.type == "census") "Population" else "Abundance"
     switch(pn,
-      poptrj = ttl(jrplot_poptrj(fit), t0, if(fit$model.type == "relative") inside else "none"),
+      poptrj = ttl(jrplot_poptrj(fit, obs = FALSE), t0),
+      state = ttl(jrplot_state(fit), paste0("State relative to ", if(fit$n >= 3) paste0(fit$yr[1], "-", fit$yr[3]) else fit$yr[1]),
+                  ggplot2::theme(legend.position = "bottom", legend.margin = ggplot2::margin(0, 0, 0, 0))),
+      trjobs = ttl(jrplot_trjobs(fit), if(fit$model.type == "relative") "Trend and indices" else "Components",
+                   if(length(fit$indices) <= 8 || fit$model.type == "relative") .inside() else "none"),
       rate = ttl(jrplot_rate(fit), "Annual rate of change (%)"),
       changes = ttl(jrplot_changes(fit) + ggplot2::labs(x = "Mean annual rate of change (%)"), "Rate of change", inside),
       iucn = ttl(jrplot_iucn(fit, crit) + ggplot2::labs(x = "Change (%)"), paste0("IUCN ", crit, ": ",
@@ -348,4 +352,90 @@ jaraplot2 <- function(fit, panels = NULL, ncol = NULL, base_size = 9){
   pl <- stats::setNames(lapply(panels, one), panels)
   if(!requireNamespace("patchwork", quietly = TRUE)) return(pl)
   patchwork::wrap_plots(pl, ncol = ncol)
+}
+
+#' Current and projected state relative to a reference period
+#'
+#' As JARA's `jrplot_state()`: the posterior of the population in the last data year (current) and at the end of the
+#' projection relative to the mean of the reference years (default the first three years), with the probability that
+#' the projected population falls below `extinction` (quasi-extinction relative to the reference).
+#' @param fit a [jara2()] fit
+#' @param ref.yr reference year(s); default the first three years
+#' @param prj.yr projected year; default the end of the A3 window (last data year + max(3 GL, 10), at most 100 years)
+#' @param extinction quasi-extinction threshold relative to the reference
+#' @return `jr2_state()`: list with `state` (median and credible interval of the current and projected state),
+#'   `prob.extinct` and the draws; `jrplot_state()`: a ggplot
+#' @examples
+#' data(jrdat)
+#' fit <- jara2(jrdat$Yellowspot_skate$I, jrdat$Yellowspot_skate$SE, GL = 12, silent = TRUE)
+#' jr2_state(fit)$state
+#' jrplot_state(fit)
+#' @export
+jr2_state <- function(fit, ref.yr = NULL, prj.yr = NULL, extinction = 0.01){
+  N <- exp(fit$draws$logN); pyr <- fit$pyr; last <- max(fit$yr); cr <- fit$settings$credibility
+  if(is.null(ref.yr)) ref.yr <- fit$yr[seq_len(min(3, fit$n))]
+  if(is.null(prj.yr)) prj.yr <- min(max(pyr), round(last + min(stats::median(.jr2_W(fit)), fit$settings$max.future)))
+  ref <- rowMeans(N[, pyr %in% ref.yr, drop = FALSE])
+  S <- cbind(current = N[, pyr == last]/ref, projected = N[, pyr == prj.yr]/ref)
+  q <- apply(S, 2, .qs, cr = cr)
+  list(state = data.frame(state = c("current", "projected"), year = c(last, prj.yr), median = q[2, ], lci = q[1, ],
+                          uci = q[3, ], row.names = NULL),
+       ref.yr = ref.yr, prob.extinct = mean(S[, 2] < extinction), draws = S)
+}
+
+#' @rdname jr2_state
+#' @param projected also show the projected state
+#' @param ... passed to [jr2_state()]
+#' @export
+jrplot_state <- function(fit, projected = TRUE, ...){
+  st <- jr2_state(fit, ...)
+  S <- st$draws; k <- if(projected) 1:2 else 1
+  xmax <- max(1.3, stats::quantile(S[, k], 0.99))
+  lab <- c(sprintf("Current %d: %.2f", st$state$year[1], st$state$median[1]),
+           sprintf("Projected %d: %.2f", st$state$year[2], st$state$median[2]))
+  d <- do.call(rbind, lapply(k, function(j){ den <- stats::density(S[, j], adjust = 2, from = 0, to = xmax)
+    data.frame(state = lab[j], x = den$x, y = den$y) }))
+  d$state <- factor(d$state, lab[k])
+  cols <- stats::setNames(c("grey45", "#d50102")[k], lab[k])
+  ref <- if(length(st$ref.yr) > 1) paste0(min(st$ref.yr), "-", max(st$ref.yr)) else st$ref.yr
+  ggplot2::ggplot(d, ggplot2::aes(.data$x, .data$y, fill = .data$state, colour = .data$state)) +
+    ggplot2::geom_area(alpha = 0.45, position = "identity", linewidth = 0.4) +
+    ggplot2::geom_vline(data = data.frame(state = factor(lab[k], lab[k]), m = st$state$median[k]),
+                        ggplot2::aes(xintercept = .data$m, colour = .data$state), linewidth = 0.7) +
+    ggplot2::geom_vline(xintercept = 1, linetype = 2) +
+    ggplot2::annotate("label", x = 1, y = Inf, label = paste("Reference", ref), vjust = 1.3, size = 2.6, fill = "white",
+                      linewidth = 0) +
+    ggplot2::scale_fill_manual(values = cols, name = NULL) + ggplot2::scale_colour_manual(values = cols, name = NULL) +
+    ggplot2::scale_x_continuous(limits = c(0, xmax), expand = c(0, 0)) +
+    ggplot2::labs(x = "State relative to reference", y = "Density") + .th() + ggplot2::theme(legend.position = "bottom")
+}
+
+#' Trajectories with the observations
+#'
+#' Relative models: the population trend with the q-scaled indices coloured by index (as the B panel of
+#' `JABBA3::jabbaplot3()`). Census and mixed models: the trajectory of each component with its observations, colour-coded
+#' by component, on a log scale.
+#' @param fit a [jara2()] fit
+#' @param log log scale (default for census and mixed models)
+#' @param ... unused
+#' @return a ggplot
+#' @export
+jrplot_trjobs <- function(fit, log = fit$model.type != "relative", ...){
+  if(fit$model.type == "relative") return(jrplot_poptrj(fit, projection = FALSE, obs = TRUE) +
+                                            (if(log) ggplot2::scale_y_log10() else NULL))
+  tr <- fit$trj[fit$trj$name != "total" & fit$trj$estimation == "fit", ]
+  tr$name <- factor(tr$name, fit$components); nk <- length(fit$components)
+  f <- fit$fits; lq <- apply(fit$draws$logq, 2, stats::median)
+  f$value <- f$obs/exp(lq[match(f$name, fit$indices)])
+  f$name <- factor(fit$components[fit$data$comp[match(f$name, fit$indices)]], fit$components)
+  cols <- stats::setNames(.cols(nk), fit$components)
+  p <- ggplot2::ggplot(tr, ggplot2::aes(.data$year, .data$mu, colour = .data$name, fill = .data$name)) +
+    ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$lci, ymax = .data$uci), alpha = 0.12, colour = NA) +
+    ggplot2::geom_line(linewidth = 0.6) +
+    ggplot2::geom_point(data = f, ggplot2::aes(.data$year, .data$value, fill = .data$name), shape = 21, size = 1.4,
+                        colour = "grey20", inherit.aes = FALSE) +
+    ggplot2::scale_colour_manual(values = cols, name = NULL) + ggplot2::scale_fill_manual(values = cols, name = NULL) +
+    .sx() + ggplot2::labs(x = "Year", y = if(log) "Abundance (log scale)" else "Abundance") + .th() +
+    ggplot2::theme(legend.position = "right")
+  if(log) p + ggplot2::scale_y_log10() else p + ggplot2::expand_limits(y = 0)
 }

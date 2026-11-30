@@ -61,12 +61,15 @@ test_that("retrospective analysis and diagnostics", {
 test_that("plots build", {
   f <- fit_skate()
   for(p in list(jrplot_indices(f), jrplot_poptrj(f), jrplot_iucn(f), jrplot_changes(f), jrplot_rate(f),
-                jrplot_procdev(f), jrplot_criteria(f), jrplot_rolling(f),
+                jrplot_procdev(f), jrplot_criteria(f), jrplot_rolling(f), jrplot_state(f), jrplot_trjobs(f),
                 # JABBA3 plots through the jb3trend view
                 jrplot_fits(f), jrplot_logfits(f), jrplot_trjfit(f), jrplot_residuals(f), jrplot_runstest(f), jrplot_PPC(f),
                 jrplot_jointindex(f), jrplot_q(f), jrplot_indexcor(f), jrplot_noise(f)))
     expect_s3_class(p, "ggplot")
   expect_s3_class(jaraplot2(f), "patchwork")
+  st <- jr2_state(f)
+  expect_equal(st$state$year[1], max(f$yr))
+  expect_true(st$prob.extinct >= 0 && st$prob.extinct <= 1)
   expect_equal(nrow(jr_qtable(f)), length(f$indices))
   expect_s3_class(jr2_as_jb3trend(f), "jb3trend")
 })

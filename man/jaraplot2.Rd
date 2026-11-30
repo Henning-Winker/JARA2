@@ -16,8 +16,8 @@ jaraplot2(fit, panels = NULL, ncol = NULL, base_size = 9)
 
 \item{fit}{a \code{\link[=jara2]{jara2()}} fit}
 
-\item{panels}{panel names, in order: any of \code{"poptrj"}, \code{"rate"}, \code{"changes"}, \code{"iucn"}, \code{"criteria"}, \code{"rolling"},
-\code{"procdev"}, \code{"residuals"}, \code{"jointindex"}, \code{"components"}, \code{"fits"}, \code{"runs"}, \code{"indices"}}
+\item{panels}{panel names, in order: any of \code{"poptrj"}, \code{"rate"}, \code{"state"}, \code{"trjobs"}, \code{"residuals"}, \code{"changes"},
+\code{"iucn"}, \code{"criteria"}, \code{"rolling"}, \code{"procdev"}, \code{"jointindex"}, \code{"components"}, \code{"fits"}, \code{"runs"}, \code{"indices"}}
 
 \item{ncol}{number of columns}
 
@@ -27,10 +27,11 @@ jaraplot2(fit, panels = NULL, ncol = NULL, base_size = 9)
 a patchwork (or a list of ggplots if patchwork is not installed)
 }
 \description{
-A grid of panels (3 x 3 by default), as \code{JABBA3::jabbaplot3()}: population trajectory (with the q-scaled
-indices), annual rate of change, rate-of-change posteriors / IUCN plot (first criterion), category probabilities by
-criterion, change over the assessment window by end year / process deviations, OSA residuals and the joint index
-(relative models) or the component trajectories (census and mixed models). \code{plot(fit)} calls \code{jaraplot2(fit)}.
+A grid of panels (3 x 3 by default), as \code{JABBA3::jabbaplot3()}: population trajectory, annual rate of change,
+current and projected state relative to the first years / trend with the q-scaled indices (relative models) or the
+component trajectories with their observations (census and mixed models), OSA residuals, rate-of-change posteriors /
+IUCN plot (first criterion), category probabilities by criterion, change over the assessment window by end year.
+\code{plot(fit)} calls \code{jaraplot2(fit)}.
 }
 \examples{
 data(jrdat)

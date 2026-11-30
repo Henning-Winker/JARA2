@@ -40,6 +40,16 @@ jrplot_criteria(fit)
 jrplot_rolling(peng <- jara2(jrdat$Afr_penguin$I, model.type = "census", GL = 9.9, fixed.obsE = 0.1, silent = TRUE))
 ```
 
+## Current and projected state
+
+As JARA's `jrplot_state()`: the population in the last data year and at the end of the projection relative to the
+first three years, with the probability of falling below a quasi-extinction threshold (1% of the reference):
+
+```{r iucn-state}
+jr2_state(fit)[c("state", "prob.extinct")]
+jrplot_state(fit)
+```
+
 ## Status rules
 
 | `rule` | Status |

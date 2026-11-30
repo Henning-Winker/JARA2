@@ -13,13 +13,13 @@ fit  <- jara2(jrin)              # or jarainput2jara2(jrin)
 | `iucn(fit)` | `fit$iucn`, `jr2_iucn()` (A1-A4) |
 | `jara_hindcast()` | `jr2_retro()` |
 | `jrplot_fits()`, `jrplot_logfits()`, `jrplot_trjfit()`, `jrplot_residuals()`, `jrplot_runstest()`, `jrplot_PPC()`, `jrplot_jointindex()` | same names, drawn by the JABBA3 functions |
-| `jrplot_poptrj()`, `jrplot_iucn()`, `jrplot_changes()`, `jrplot_timeblock()`, `jrplot_indices()` | same names, JABBA3 style |
+| `jrplot_poptrj()`, `jrplot_iucn()`, `jrplot_changes()`, `jrplot_state()`, `jrplot_timeblock()`, `jrplot_indices()` | same names, JABBA3 style |
 | `jrplot_retrobias()`, `jrplot_retroiucn()` | `jrplot_retro()`, `jrplot_retroiucn()` |
 | `jara_plots()` | `plot(fit)` / `jaraplot2()` (summary panel) |
 | `jointindex()`, `mixed.trend()` | `jr2_jointindex()`, `jr2_mixed()` |
 | `fit$posteriors$pop.change`, `fit$trj`, `fit$fits`, `fit$pars` | same slots |
 
-New: `jrplot_rate()`, `jrplot_procdev()`, `jrplot_criteria()`, `jrplot_rolling()`, `jrplot_components()`,
+New: `jrplot_rate()`, `jrplot_trjobs()`, `jrplot_procdev()`, `jrplot_criteria()`, `jrplot_rolling()`, `jrplot_components()`,
 `jrplot_mixed()`, and from JABBA3 `jrplot_q()`, `jrplot_indexcor()`, `jrplot_noise()`, `jr_qtable()`, `jr_noise()`.
 
 Not carried over: `proc.pen` (replaced by the lognormal prior on the process SD), `backcast.na` and
