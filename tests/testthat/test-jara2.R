@@ -84,6 +84,9 @@ test_that("mixed-trend joint indicator", {
   expect_true(all(m1$prop$mu >= 0 & m1$prop$mu <= 1))
   expect_gt(mean(m1$trj$uci - m1$trj$lci), mean(m0$trj$uci - m0$trj$lci))
   expect_type(jrplot_mixed(m1, ref = 10), "list")
+  m2 <- jr2_mixed(f, backcast.na = 1990, threshold = 10)
+  expect_true(all(c("l50", "u50", "obs", "n") %in% names(m2$trj)))
+  expect_s3_class(jrplot_mixed(list(a = m0, b = m2), type = "indicator"), "ggplot")
 })
 
 test_that("inputs: data.frame, JABBA data list, jb3_data, build_jabba-like, FLIndices", {

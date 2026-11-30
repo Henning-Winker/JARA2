@@ -2,21 +2,33 @@
 % Please edit documentation in R/mixed.R
 \name{jrplot_mixed}
 \alias{jrplot_mixed}
-\title{Plot a joint indicator}
+\title{Plot joint indicators}
 \usage{
-jrplot_mixed(mx, ref = NULL, ...)
+jrplot_mixed(
+  mx,
+  ref = NULL,
+  type = c("both", "indicator", "proportion"),
+  obs = TRUE,
+  ...
+)
 }
 \arguments{
-\item{mx}{a \code{\link[=jr2_mixed]{jr2_mixed()}} object}
+\item{mx}{a \code{\link[=jr2_mixed]{jr2_mixed()}} object, or a named list of them}
 
-\item{ref}{optional reference line for the indicator (e.g. 1 for B/BMSY)}
+\item{ref}{optional reference line(s) (e.g. 1 for B/BMSY)}
+
+\item{type}{\code{"indicator"}, \code{"proportion"}, or \code{"both"} (a list of two ggplots)}
+
+\item{obs}{show the observed values}
 
 \item{...}{unused}
 }
 \value{
-a ggplot, or a list of two if thresholds were given
+a ggplot, or a list of two
 }
 \description{
-\code{jrplot_mixed()}: the joint indicator with its credible interval and, if thresholds were given, the proportion of
-components above each threshold (JABBA3 style).
+\code{jrplot_mixed()}: the joint indicator with its 50\\% and outer credible intervals and the observed indicator of each
+year (points), and, if thresholds were given, the proportion of components above each threshold. A named list of
+\code{\link[=jr2_mixed]{jr2_mixed()}} objects (e.g. \code{list("F/Fmsy" = mf, "B/Bmsy" = mb)}) is drawn in one panel, colour-coded, as the
+indicator plots of Winker et al. (2026).
 }

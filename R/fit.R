@@ -177,7 +177,7 @@ jara2 <- function(I, se = NULL, model.type = c("relative", "census", "mixed.tren
   obj$fn(opt$par)
   sdr <- RTMB::sdreport(obj, opt$par, getJointPrecision = TRUE)
   conv <- list(code = opt$convergence, message = opt$message, max.grad = max(abs(obj$gr(opt$par))), pdHess = sdr$pdHess)
-  conv$ok <- conv$code == 0 && conv$max.grad < 1e-3 && isTRUE(conv$pdHess)
+  conv$ok <- conv$max.grad < 1e-3 && isTRUE(conv$pdHess)   # nlminb's code 1 (false convergence) is common at a valid optimum
   if(!conv$ok) warning("convergence problem: code ", conv$code, ", max gradient ", signif(conv$max.grad, 3),
                        ", pdHess ", conv$pdHess, call. = FALSE)
   fit <- structure(list(assessment = assessment, scenario = scenario, model.type = model.type, data = d,

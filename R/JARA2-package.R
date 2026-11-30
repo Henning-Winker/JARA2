@@ -28,3 +28,19 @@
 #' @aliases jara.examples
 #' @docType data
 NULL
+
+#' Stock status of 73 ICES stocks, 1970-2020
+#'
+#' Fishing mortality and spawning biomass relative to reference points from the 73 quantitative ICES stock assessments
+#' analysed by Winker et al. (2026), used there for JARA's mixed-trend analysis of the joint trajectories of F/FMSY and
+#' B/BMSY in the Northeast Atlantic. A long table with one row per stock and year.
+#' @format data.frame with columns `stock` (ICES stock code), `common.name`, `species`, `order`, `ecoregion`, `model`
+#'   (assessment model), `year`, `FFmsy` (F/FMSY), `BBmsy` (SSB/BMSY), `BBtri` (SSB/MSY Btrigger), `BBlim` (SSB/Blim),
+#'   `ABImsy` (age-based indicator relative to MSY)
+#' @source https://github.com/Henning-Winker/ICES-Bmsy-FaF
+#' @references Winker, H., Cardinale, M., Sharma, R., Kell, L.T., Mosqueira, I. and Griffiths, C. (2026). Assessing the
+#'   progress of stock rebuilding in the Northeast Atlantic against levels that can produce maximum sustainable yield.
+#'   Fish and Fisheries. doi:10.1111/faf.70066
+#' @name ices_status
+#' @docType data
+NULL

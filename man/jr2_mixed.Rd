@@ -9,6 +9,7 @@ jr2_mixed(
   scale = c("geomean", "mean", "median"),
   bootstrap = TRUE,
   coverage = c("all", "observed"),
+  backcast.na = NULL,
   threshold = NULL,
   years = fit$yr,
   seed = 1
@@ -23,6 +24,8 @@ jr2_mixed(
 
 \item{coverage}{\code{"all"} or \code{"observed"} (see Details)}
 
+\item{backcast.na}{optional year: components enter the indicator before this year only from their first observation}
+
 \item{threshold}{optional value(s); proportion of components above each}
 
 \item{years}{years to return (default the data years)}
@@ -30,8 +33,10 @@ jr2_mixed(
 \item{seed}{random seed for the bootstrap}
 }
 \value{
-list of class \code{jr2mixed}: \code{trj} (joint indicator by year: median and credible interval), \code{prop}
-(proportion above each threshold, if given), and the draws (\code{draws}, \code{prop.draws})
+list of class \code{jr2mixed}: \code{trj} (joint indicator by year: median, credible interval \code{lci}-\code{uci}, 50\\%
+interval \code{l50}-\code{u50}, number of components \code{n}, and \code{obs}, the indicator of the observations of that year), \code{prop}
+(proportion above each threshold, with the observed proportion \code{obs}, if thresholds are given), and the draws
+(\code{draws}, \code{prop.draws})
 }
 \description{
 For \code{model.type = "mixed.trends"} (or census) fits: combines the component trajectories into a joint indicator for
@@ -44,6 +49,8 @@ With \code{bootstrap = TRUE} the components are resampled with replacement in ea
 indicator includes the variation among stocks as well as the estimation error of each stock. \code{coverage = "observed"}
 leaves out a component in the years before its first and after its last observation (JARA's \code{backcast.na}), so the
 indicator in a year only uses stocks assessed in that year; \code{"all"} uses the state-space predictions for missing years.
+\code{backcast.na = year} (as JARA) leaves out a component only in years before both its first observation and the given
+year, so later missing years are still filled by the state-space predictions.
 With \code{threshold} the function also returns the proportion of components above the threshold (e.g. the proportion
 of stocks with B/BMSY > 1, or with F/FMSY > 1).
 }
