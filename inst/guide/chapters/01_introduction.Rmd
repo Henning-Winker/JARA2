@@ -12,7 +12,6 @@ JARA2 is the next generation. The model and the argument names are those of JARA
 - **Engine.** RTMB (Kristensen 2024) in place of JAGS: the posterior mode with the states integrated out by the
   Laplace approximation, and draws from the joint posterior of parameters and states. A fit takes 1-5 seconds.
   The same model can be sampled with NUTS (tmbstan).
-- **All of criterion A.** A1 and A2 (past reduction), A3 (projected) and A4 (any window through the present).
 - **Generation length uncertainty.** `GL.cv` gives the GL a distribution; each posterior draw gets its own GL and
   assessment window, so the category probabilities include the uncertainty in GL.
 - **IUCN window.** The change is measured over exactly max(3 GL, 10 years); `window = "jara"` keeps JARA's

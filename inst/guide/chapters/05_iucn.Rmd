@@ -10,12 +10,9 @@ JARA; `smooth = "none"` uses the year itself):
 |---|---|---|
 | A1 | past W years; causes reversible, understood and ceased | 90 / 70 / 50% |
 | A2 | past W years | 80 / 50 / 30% |
-| A3 | next W years (at most 100) | 80 / 50 / 30% |
-| A4 | any W-year window that includes the present (past and future) | 80 / 50 / 30% |
 
-If the series is shorter than W, the A1/A2 window starts in the first year and is completed with the projection, as
-in JARA (column `projected` in the table). For A4 JARA2 reports the window, among those ending 0 to W years after the
-last data year, with the largest median decline.
+If the series is shorter than W, the window starts in the first year and is completed with the projection, as in
+JARA (column `projected` in the table): the change is then partly a forecast (chapter [Projections](#projections)).
 
 ```{r iucn-table}
 fit$iucn
@@ -24,19 +21,13 @@ fit$iucn
 `jr2_iucn()` recomputes the table, e.g. with a Near Threatened band or another status rule:
 
 ```{r iucn-nt}
-jr2_iucn(fit, c("A2", "A4"), NT = TRUE)
-jrplot_iucn(fit, criterion = "A4", NT = TRUE)
-```
-
-The category probabilities of all criteria:
-
-```{r iucn-criteria, fig.height = 3.5}
-jrplot_criteria(fit)
+jr2_iucn(fit, c("A2", "A1"), NT = TRUE)
+jrplot_iucn(fit, criterion = "A1", NT = TRUE)
 ```
 
 ## Current and projected state
 
-As JARA's `jrplot_state()`: the population in the last data year and at the end of the projection relative to the
+As JARA's `jrplot_state()`: the population in the last data year and 3 GL later (projected) relative to the
 first three years, with the probability of falling below a quasi-extinction threshold (1% of the reference):
 
 ```{r iucn-state}

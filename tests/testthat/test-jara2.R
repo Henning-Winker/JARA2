@@ -7,7 +7,8 @@ test_that("relative model fits and returns IUCN outputs", {
   f <- fit_skate()
   expect_s3_class(f, "jara2")
   expect_true(f$convergence$ok)
-  expect_equal(f$iucn$table$criterion, c("A2", "A1", "A3", "A4"))
+  expect_equal(f$iucn$table$criterion, c("A2", "A1"))
+  expect_equal(jr2_iucn(f, c("A2", "A3", "A4"))$table$criterion, c("A2", "A3", "A4"))
   p <- f$iucn$table[1, c("CR", "EN", "VU", "LC")]
   expect_equal(sum(p), 100, tolerance = 1e-8)
   expect_equal(nrow(f$posteriors), 500)
@@ -67,6 +68,7 @@ test_that("plots build", {
                 jrplot_jointindex(f), jrplot_q(f), jrplot_indexcor(f), jrplot_noise(f)))
     expect_s3_class(p, "ggplot")
   expect_s3_class(jaraplot2(f), "patchwork")
+  expect_s3_class(jaraplot2(f, type = "simple", criterion = "A1"), "patchwork")
   st <- jr2_state(f)
   expect_equal(st$state$year[1], max(f$yr))
   expect_true(st$prob.extinct >= 0 && st$prob.extinct <= 1)

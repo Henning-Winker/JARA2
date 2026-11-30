@@ -7,7 +7,14 @@
 \usage{
 \method{plot}{jara2}(x, ...)
 
-jaraplot2(fit, panels = NULL, ncol = NULL, base_size = 9)
+jaraplot2(
+  fit,
+  type = c("full", "simple"),
+  criterion = NULL,
+  panels = NULL,
+  ncol = NULL,
+  base_size = 9
+)
 }
 \arguments{
 \item{x}{a \code{\link[=jara2]{jara2()}} fit}
@@ -16,8 +23,12 @@ jaraplot2(fit, panels = NULL, ncol = NULL, base_size = 9)
 
 \item{fit}{a \code{\link[=jara2]{jara2()}} fit}
 
-\item{panels}{panel names, in order: any of \code{"poptrj"}, \code{"rate"}, \code{"state"}, \code{"trjobs"}, \code{"residuals"}, \code{"changes"},
-\code{"iucn"}, \code{"criteria"}, \code{"rolling"}, \code{"procdev"}, \code{"jointindex"}, \code{"components"}, \code{"fits"}, \code{"runs"}, \code{"indices"}}
+\item{type}{\code{"full"} (6 panels) or \code{"simple"} (4 panels); ignored when \code{panels} is given}
+
+\item{criterion}{IUCN criterion of the IUCN panel (\code{"A2"} or \code{"A1"}; default the first evaluated)}
+
+\item{panels}{panel names, in order: any of \code{"poptrj"}, \code{"rate"}, \code{"state"}, \code{"trjobs"}, \code{"residuals"}, \code{"iucn"},
+\code{"changes"}, \code{"criteria"}, \code{"procdev"}, \code{"jointindex"}, \code{"components"}, \code{"fits"}, \code{"runs"}, \code{"indices"}, \code{"rolling"}}
 
 \item{ncol}{number of columns}
 
@@ -27,15 +38,15 @@ jaraplot2(fit, panels = NULL, ncol = NULL, base_size = 9)
 a patchwork (or a list of ggplots if patchwork is not installed)
 }
 \description{
-A grid of panels (3 x 3 by default), as \code{JABBA3::jabbaplot3()}: population trajectory, annual rate of change,
+A grid of panels, as \code{JABBA3::jabbaplot3()}. \code{type = "full"} (2 x 3): population trajectory, annual rate of change,
 current and projected state relative to the first years / trend with the q-scaled indices (relative models) or the
-component trajectories with their observations (census and mixed models), OSA residuals, process deviations /
-rate-of-change posteriors, IUCN plot (first criterion), category probabilities by criterion.
+component trajectories with their observations (census and mixed models), OSA residuals and the IUCN plot.
+\code{type = "simple"} (2 x 2): population trajectory, trend with the observations, state and the IUCN plot.
 \code{plot(fit)} calls \code{jaraplot2(fit)}.
 }
 \examples{
 data(jrdat)
 fit <- jara2(jrdat$Yellowspot_skate$I, jrdat$Yellowspot_skate$SE, GL = 12, silent = TRUE)
 jaraplot2(fit)
-jaraplot2(fit, panels = c("poptrj", "iucn", "criteria", "rolling"), ncol = 2)
+jaraplot2(fit, type = "simple", criterion = "A1")
 }

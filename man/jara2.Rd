@@ -34,7 +34,7 @@ jara2(
   ndraws = 2000,
   nuts = list(),
   credibility = 0.95,
-  criteria = c("A2", "A1", "A3", "A4"),
+  criteria = c("A2", "A1"),
   min.yrs = 10,
   max.future = 100,
   window = c("iucn", "jara"),
@@ -89,7 +89,7 @@ abundance (JARA)}
 \item{proj.r}{rate of change used for projections: \code{"all"} (mean over all years, JARA default), \code{"GL1"} (last GL
 years), a number of recent years, or \code{"mean"} (the estimated mean rate of the last block)}
 
-\item{proj.yrs}{number of projection years (default: enough for the 3-GL windows of criteria A1-A4)}
+\item{proj.yrs}{number of projection years (default: 3 GL ahead, enough for the projected state and for criteria A3/A4)}
 
 \item{proj.stoch}{projections with process error}
 
@@ -103,7 +103,8 @@ years), a number of recent years, or \code{"mean"} (the estimated mean rate of t
 
 \item{credibility}{credible interval width}
 
-\item{criteria}{IUCN criteria evaluated, any of \code{"A1"}, \code{"A2"}, \code{"A3"}, \code{"A4"}}
+\item{criteria}{IUCN criteria evaluated: \code{"A2"} and \code{"A1"} by default; \code{"A3"} (projected) and \code{"A4"} (window
+through the present) on request, see \code{\link[=jr2_iucn]{jr2_iucn()}}}
 
 \item{min.yrs}{minimum length of the assessment window (IUCN: 10 years)}
 

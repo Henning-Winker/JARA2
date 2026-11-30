@@ -19,8 +19,8 @@ jrplot_poptrj(peng)
 
 > **Projections of census totals.** Each component is projected with its own rate of change (`proj.r`). With
 > `proj.r = "all"`, colonies that grew over the whole series (here Stony Point and Boulders) keep growing in the
-> projection, so the projected total can increase although it declined over the last generations: A3 for the penguin
-> is LC with `proj.r = "all"`. Use `proj.r = "GL1"` to project with the rates of the last generation, and report both.
+> projection, so the projected total can increase although it declined over the last generations (projected state
+> above 1 for the penguin). Interpret projected states of census models with care.
 
 The process SD is shared across colonies by default (as JARA). Colonies that fluctuate very differently can get their
 own with `sigma.proc = "component"`.

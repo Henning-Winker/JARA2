@@ -11,7 +11,7 @@ Description: The next generation of 'JARA' (Just Another Red-list Assessment).
     observed through relative abundance indices or census counts) in 'RTMB', in
     about a second per fit, with full posteriors through 'tmbstan' (NUTS) as an
     option. Estimates the change in abundance over three generation lengths and the
-    probabilities of the IUCN Red List categories under criteria A1 to A4, with
+    probabilities of the IUCN Red List categories under criteria A1 and A2, with
     uncertainty in the generation length carried through. Includes projections,
     one-step-ahead residuals, retrospective analysis and hindcast cross-validation,
     graphics shared with 'JABBA3', inputs as data frames, 'FLIndices' or

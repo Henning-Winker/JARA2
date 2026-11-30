@@ -43,14 +43,15 @@
 #' @param pk.i census only: median pk per component
 #' @param proj.r rate of change used for projections: `"all"` (mean over all years, JARA default), `"GL1"` (last GL
 #'   years), a number of recent years, or `"mean"` (the estimated mean rate of the last block)
-#' @param proj.yrs number of projection years (default: enough for the 3-GL windows of criteria A1-A4)
+#' @param proj.yrs number of projection years (default: 3 GL ahead, enough for the projected state and for criteria A3/A4)
 #' @param proj.stoch projections with process error
 #' @param priors [jr2_priors()]
 #' @param engine `"rtmb"` or `"nuts"`
 #' @param ndraws number of draws from the MVN approximation (`engine = "rtmb"`)
 #' @param nuts list of tmbstan settings: chains, iter, warmup, seed, cores, control
 #' @param credibility credible interval width
-#' @param criteria IUCN criteria evaluated, any of `"A1"`, `"A2"`, `"A3"`, `"A4"`
+#' @param criteria IUCN criteria evaluated: `"A2"` and `"A1"` by default; `"A3"` (projected) and `"A4"` (window
+#'   through the present) on request, see [jr2_iucn()]
 #' @param min.yrs minimum length of the assessment window (IUCN: 10 years)
 #' @param max.future maximum years into the future for A3 and A4 windows (IUCN: 100)
 #' @param window length of the assessment window: `"iucn"`, exactly \eqn{\max(3 GL, min.yrs)} years, or `"jara"`,
@@ -73,7 +74,7 @@ jara2 <- function(I, se = NULL, model.type = c("relative", "census", "mixed.tren
                   sigma.proc = c("shared", "component"), rho = 0, bias.correct = TRUE, timeblock = NULL,
                   proj.mod = "theta10", pk.prior = c(0.25, 0.1), pk.yr = NULL, pk.i = NULL, proj.r = "all",
                   proj.yrs = NULL, proj.stoch = FALSE, priors = jr2_priors(), engine = c("rtmb", "nuts"),
-                  ndraws = 2000, nuts = list(), credibility = 0.95, criteria = c("A2", "A1", "A3", "A4"),
+                  ndraws = 2000, nuts = list(), credibility = 0.95, criteria = c("A2", "A1"),
                   min.yrs = 10, max.future = 100, window = c("iucn", "jara"), smooth = c("jara", "none"), osa = TRUE, seed = 1, silent = FALSE){
   args <- mget(names(formals(sys.function())), envir = environment())
   if(is.list(I) && !is.data.frame(I) && !is.null(I$jagsdata) && !is.null(I$data$I)){   # JARA build_jara() input

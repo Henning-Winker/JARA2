@@ -1,6 +1,7 @@
 # Projections
 
-Projections complete the assessment window of short series (A1/A2) and give the A3 and A4 windows. Beyond the last
+Projections complete the assessment window of series shorter than 3 GL and give the projected state
+(`jrplot_state()`). Beyond the last
 year the state continues with the mean rate of change $\bar r$ of a reference period, damped near a carrying capacity
 $K$ (as in JARA):
 
@@ -23,5 +24,6 @@ zeb$r.prj
 jrplot_poptrj(zeb)
 ```
 
-> **Check.** A3 and A4 rest on the projection, i.e. on the assumption that the recent rate of change continues.
+> **Check.** The projected state, and the change of series shorter than 3 GL, rest on the projection, i.e. on the
+> assumption that the rate of change of the `proj.r` period continues.
 > Compare `proj.r = "all"` and `"GL1"`; if the status changes, report both.

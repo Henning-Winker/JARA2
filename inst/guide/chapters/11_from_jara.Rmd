@@ -10,7 +10,7 @@ fit  <- jara2(jrin)              # or jarainput2jara2(jrin)
 | JARA | JARA2 |
 |---|---|
 | `build_jara(...)` + `fit_jara()` | `jara2(...)` with the same arguments |
-| `iucn(fit)` | `fit$iucn`, `jr2_iucn()` (A1-A4) |
+| `iucn(fit)` | `fit$iucn`, `jr2_iucn()` (A1 and A2) |
 | `jara_hindcast()` | `jr2_retro()` |
 | `jrplot_fits()`, `jrplot_logfits()`, `jrplot_trjfit()`, `jrplot_residuals()`, `jrplot_runstest()`, `jrplot_PPC()`, `jrplot_jointindex()` | same names, drawn by the JABBA3 functions |
 | `jrplot_poptrj()`, `jrplot_iucn()`, `jrplot_changes()`, `jrplot_state()`, `jrplot_timeblock()`, `jrplot_indices()` | same names, JABBA3 style |

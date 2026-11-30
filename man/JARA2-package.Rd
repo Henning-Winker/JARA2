@@ -7,7 +7,7 @@
 \title{JARA2: Bayesian state-space population trend analysis for Red List assessments in RTMB}
 \description{
 The next generation of JARA (Just Another Red-list Assessment; Sherley et al. 2020, Winker et al.). Main
-functions: \code{\link[=jara2]{jara2()}} (fit and assess), \code{\link[=jr2_iucn]{jr2_iucn()}} (criteria A1-A4), \code{\link[=jr2_retro]{jr2_retro()}} (retrospective analysis and
+functions: \code{\link[=jara2]{jara2()}} (fit and assess), \code{\link[=jr2_iucn]{jr2_iucn()}} (criteria A1 and A2), \code{\link[=jr2_retro]{jr2_retro()}} (retrospective analysis and
 hindcast cross-validation), \code{\link[=jr2_diags]{jr2_diags()}}, \code{\link[=jr2_jointindex]{jr2_jointindex()}}, the plots (\link{jrplots}, \link{jrplots_jb3}, \code{\link[=jaraplot2]{jaraplot2()}}) and \code{\link[=jarainput2jara2]{jarainput2jara2()}} for JARA
 inputs.
 }

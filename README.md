@@ -21,8 +21,8 @@ data(jrdat)
 
 # relative abundance indices (four surveys) with log-scale SEs
 fit <- jara2(jrdat$Yellowspot_skate$I, jrdat$Yellowspot_skate$SE, GL = 12)
-fit                    # parameters and IUCN table (A1-A4)
-plot(fit)              # trajectory, IUCN plot, index fits, OSA residuals
+fit                    # parameters and IUCN table (A2, A1)
+plot(fit)              # summary panel (as JABBA3); plot(fit, type = "simple")
 
 jrplot_iucn(fit)       # posterior of the change over 3 GL on the IUCN bands
 jrplot_poptrj(fit)     # population trajectory with projection and GL marks
@@ -50,7 +50,6 @@ fit_nuts <- jara2(jrdat$Yellowspot_skate$I, jrdat$Yellowspot_skate$SE, GL = 12, 
 |---|---|---|
 | Engine | JAGS (Gibbs) | RTMB (mode + Laplace, MVN draws); NUTS via tmbstan |
 | Run time per fit | 10-60 s | 1-5 s |
-| Criteria | A1, A2 | A1, A2, A3 (projected), A4 (moving window through the present) |
 | Window | round(3 GL) - 1 years | exactly max(3 GL, 10 years) (IUCN); `window = "jara"` reproduces JARA |
 | Generation length | fixed | `GL.cv`: uncertainty in GL carried through to the category probabilities |
 | Mixed trends | bootstrap across stocks | `jr2_mixed()`: joint indicator (geomean/mean/median, bootstrap, observed coverage) and proportion of stocks above thresholds |
@@ -70,8 +69,8 @@ fit_nuts <- jara2(jrdat$Yellowspot_skate$I, jrdat$Yellowspot_skate$SE, GL = 12, 
   their JARA names (`jrplot_fits()`, `jrplot_trjfit()`, `jrplot_residuals()`, `jrplot_runstest()`, `jrplot_PPC()`,
   `jrplot_jointindex()`) and are drawn by the JABBA3 functions (`jbplot_fits()`, ...) on the JARA2 fit seen as a JABBA3
   trend fit (`jr2_as_jb3trend()`); the Red List plots (`jrplot_poptrj()`, `jrplot_iucn()`, `jrplot_criteria()`,
-  `jrplot_state()`, `jrplot_retro()`, ...) use the JABBA3 theme and colours. `plot(fit)` is a 3 x 3 summary panel as in
-  JABBA3.
+  `jrplot_state()`, `jrplot_retro()`, ...) use the JABBA3 theme and colours. `plot(fit)` is a summary panel as in
+  JABBA3 (6 panels, or 4 with `type = "simple"`).
 
 ## Moving from JARA
 

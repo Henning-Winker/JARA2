@@ -6,7 +6,7 @@
 \usage{
 jr2_iucn(
   fit,
-  criteria = c("A2", "A1", "A3", "A4"),
+  criteria = c("A2", "A1"),
   GL = NULL,
   NT = FALSE,
   rule = c("max", "median", "cumulative"),
@@ -35,8 +35,8 @@ Computes, for every posterior draw, the change in population size over the asses
 \describe{
 \item{A1, A2}{past reduction: the window ends in the last data year. If the series is shorter than W, the
 window starts in the first year and ends in the future, using the projection (as in JARA).}
-\item{A3}{projected reduction: from the last data year to W years ahead (at most \code{max.future}).}
-\item{A4}{any window of length W that includes the last data year (past and future): the window ending
+\item{A3}{(on request) projected reduction: from the last data year to W years ahead (at most \code{max.future}).}
+\item{A4}{(on request) any window of length W that includes the last data year (past and future): the window ending
 0 to W years after the last data year with the largest median decline.}
 }
 The window length follows \code{window} in \code{\link[=jara2]{jara2()}}: exactly W years (\code{"iucn"}, default) or round(3 GL) - 1 years
@@ -48,5 +48,5 @@ probability reaches \code{p.cut} (\code{"cumulative"}).
 \examples{
 data(jrdat)
 fit <- jara2(jrdat$Yellowspot_skate$I, jrdat$Yellowspot_skate$SE, GL = 12, silent = TRUE)
-jr2_iucn(fit, c("A2", "A3", "A4"))
+jr2_iucn(fit, c("A2", "A1"), NT = TRUE)
 }

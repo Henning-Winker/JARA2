@@ -14,7 +14,7 @@ jrplot_state(fit, projected = TRUE, ...)
 
 \item{ref.yr}{reference year(s); default the first three years}
 
-\item{prj.yr}{projected year; default the end of the A3 window (last data year + max(3 GL, 10), at most 100 years)}
+\item{prj.yr}{projected year; default 3 GL after the last data year (max(3 GL, 10) years, at most 100)}
 
 \item{extinction}{quasi-extinction threshold relative to the reference}
 

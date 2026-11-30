@@ -36,7 +36,7 @@
 #' - `jrplot_changes()`: posteriors of the mean annual rate of change over all years and the last 1, 2 and 3 GL
 #' - `jrplot_procdev()`: process deviations
 #' - `jrplot_iucn()`: posterior of the change over the assessment window on the IUCN category bands
-#' - `jrplot_criteria()`: category probabilities for each criterion (A1-A4) with the status
+#' - `jrplot_criteria()`: category probabilities for each criterion evaluated, with the status
 #' - `jrplot_rolling()`: change over the assessment window for every end year (`jr2_rolling()`) on the IUCN bands
 #' - `jrplot_timeblock()`: mean rate of change before and after the timeblock year(s)
 #' @param fit a [jara2()] fit (or index data for `jrplot_indices`, see [jr2_data()])
@@ -296,14 +296,16 @@ jrplot_retroiucn <- function(rt, criterion = NULL, ...){
 
 #' JARA2 summary plot with selectable panels
 #'
-#' A grid of panels (3 x 3 by default), as `JABBA3::jabbaplot3()`: population trajectory, annual rate of change,
+#' A grid of panels, as `JABBA3::jabbaplot3()`. `type = "full"` (2 x 3): population trajectory, annual rate of change,
 #' current and projected state relative to the first years / trend with the q-scaled indices (relative models) or the
-#' component trajectories with their observations (census and mixed models), OSA residuals, process deviations /
-#' rate-of-change posteriors, IUCN plot (first criterion), category probabilities by criterion.
+#' component trajectories with their observations (census and mixed models), OSA residuals and the IUCN plot.
+#' `type = "simple"` (2 x 2): population trajectory, trend with the observations, state and the IUCN plot.
 #' `plot(fit)` calls `jaraplot2(fit)`.
 #' @param fit a [jara2()] fit
-#' @param panels panel names, in order: any of `"poptrj"`, `"rate"`, `"state"`, `"trjobs"`, `"residuals"`, `"changes"`,
-#'   `"iucn"`, `"criteria"`, `"rolling"`, `"procdev"`, `"jointindex"`, `"components"`, `"fits"`, `"runs"`, `"indices"`
+#' @param type `"full"` (6 panels) or `"simple"` (4 panels); ignored when `panels` is given
+#' @param criterion IUCN criterion of the IUCN panel (`"A2"` or `"A1"`; default the first evaluated)
+#' @param panels panel names, in order: any of `"poptrj"`, `"rate"`, `"state"`, `"trjobs"`, `"residuals"`, `"iucn"`,
+#'   `"changes"`, `"criteria"`, `"procdev"`, `"jointindex"`, `"components"`, `"fits"`, `"runs"`, `"indices"`, `"rolling"`
 #' @param ncol number of columns
 #' @param base_size font size
 #' @return a patchwork (or a list of ggplots if patchwork is not installed)
@@ -311,10 +313,12 @@ jrplot_retroiucn <- function(rt, criterion = NULL, ...){
 #' data(jrdat)
 #' fit <- jara2(jrdat$Yellowspot_skate$I, jrdat$Yellowspot_skate$SE, GL = 12, silent = TRUE)
 #' jaraplot2(fit)
-#' jaraplot2(fit, panels = c("poptrj", "iucn", "criteria", "rolling"), ncol = 2)
+#' jaraplot2(fit, type = "simple", criterion = "A1")
 #' @export
-jaraplot2 <- function(fit, panels = NULL, ncol = NULL, base_size = 9){
-  if(is.null(panels)) panels <- c("poptrj", "rate", "state", "trjobs", "residuals", "procdev", "changes", "iucn", "criteria")
+jaraplot2 <- function(fit, type = c("full", "simple"), criterion = NULL, panels = NULL, ncol = NULL, base_size = 9){
+  type <- match.arg(type)
+  if(is.null(panels)) panels <- if(type == "full") c("poptrj", "rate", "state", "trjobs", "residuals", "iucn") else
+    c("poptrj", "trjobs", "state", "iucn")
   if(is.null(ncol)) ncol <- if(length(panels) <= 4) 2 else 3
   th <- .th(base_size)
   ttl <- function(p, t, legend = "none"){                 # strip title as on the facetted JABBA3 panels
@@ -324,7 +328,9 @@ jaraplot2 <- function(fit, panels = NULL, ncol = NULL, base_size = 9){
     if(inherits(legend, "theme")) p + legend else p + ggplot2::theme(legend.position = legend)
   }
   inside <- .inside()
-  crit <- names(fit$iucn$change)[1]
+  crit <- if(is.null(criterion)) names(fit$iucn$change)[1] else criterion
+  if(!crit %in% names(fit$iucn$change)) fit$iucn <- jr2_iucn(fit, unique(c(names(fit$iucn$change), crit)))
+  ci <- fit$iucn$table[fit$iucn$table$criterion == crit, ]
   one <- function(pn){
     t0 <- if(fit$model.type == "census") "Population" else "Abundance"
     switch(pn,
@@ -336,7 +342,7 @@ jaraplot2 <- function(fit, panels = NULL, ncol = NULL, base_size = 9){
       rate = ttl(jrplot_rate(fit), "Annual rate of change (%)"),
       changes = ttl(jrplot_changes(fit) + ggplot2::labs(x = "Mean annual rate of change (%)"), "Rate of change", inside),
       iucn = ttl(jrplot_iucn(fit, crit) + ggplot2::labs(x = "Change (%)"), paste0("IUCN ", crit, ": ",
-             round(fit$iucn$table$start[1]), "-", round(fit$iucn$table$end[1])), inside),
+             round(ci$start), "-", round(ci$end)), inside),
       criteria = ttl(jrplot_criteria(fit), "IUCN criterion A"),
       rolling = ttl(jrplot_rolling(fit, crit) + ggplot2::labs(y = "Change (%)"),
                     paste0("Change over ", round(stats::median(.jr2_W(fit)), 1), " years by end year")),
@@ -361,7 +367,7 @@ jaraplot2 <- function(fit, panels = NULL, ncol = NULL, base_size = 9){
 #' the projected population falls below `extinction` (quasi-extinction relative to the reference).
 #' @param fit a [jara2()] fit
 #' @param ref.yr reference year(s); default the first three years
-#' @param prj.yr projected year; default the end of the A3 window (last data year + max(3 GL, 10), at most 100 years)
+#' @param prj.yr projected year; default 3 GL after the last data year (max(3 GL, 10) years, at most 100)
 #' @param extinction quasi-extinction threshold relative to the reference
 #' @return `jr2_state()`: list with `state` (median and credible interval of the current and projected state),
 #'   `prob.extinct` and the draws; `jrplot_state()`: a ggplot

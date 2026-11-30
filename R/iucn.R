@@ -76,8 +76,8 @@ iucn_probs <- function(change, criteria = "A2", NT = FALSE){
 #' \describe{
 #'   \item{A1, A2}{past reduction: the window ends in the last data year. If the series is shorter than W, the
 #'     window starts in the first year and ends in the future, using the projection (as in JARA).}
-#'   \item{A3}{projected reduction: from the last data year to W years ahead (at most `max.future`).}
-#'   \item{A4}{any window of length W that includes the last data year (past and future): the window ending
+#'   \item{A3}{(on request) projected reduction: from the last data year to W years ahead (at most `max.future`).}
+#'   \item{A4}{(on request) any window of length W that includes the last data year (past and future): the window ending
 #'     0 to W years after the last data year with the largest median decline.}
 #' }
 #' The window length follows `window` in [jara2()]: exactly W years (`"iucn"`, default) or round(3 GL) - 1 years
@@ -95,9 +95,9 @@ iucn_probs <- function(change, criteria = "A2", NT = FALSE){
 #' @examples
 #' data(jrdat)
 #' fit <- jara2(jrdat$Yellowspot_skate$I, jrdat$Yellowspot_skate$SE, GL = 12, silent = TRUE)
-#' jr2_iucn(fit, c("A2", "A3", "A4"))
+#' jr2_iucn(fit, c("A2", "A1"), NT = TRUE)
 #' @export
-jr2_iucn <- function(fit, criteria = c("A2", "A1", "A3", "A4"), GL = NULL, NT = FALSE,
+jr2_iucn <- function(fit, criteria = c("A2", "A1"), GL = NULL, NT = FALSE,
                      rule = c("max", "median", "cumulative"), p.cut = 0.5){
   rule <- match.arg(rule)
   criteria <- match.arg(criteria, c("A1", "A2", "A3", "A4"), several.ok = TRUE)
