@@ -4,7 +4,7 @@
 \name{JARA2-package}
 \alias{JARA2}
 \alias{JARA2-package}
-\title{JARA2: Bayesian state-space population trend analysis for Red List assessments in RTMB}
+\title{JARA2: State-space population trend analysis for Red List assessments in RTMB}
 \description{
 The next generation of JARA (Just Another Red-list Assessment; Sherley et al. 2020, Winker et al.). Main
 functions: \code{\link[=jara2]{jara2()}} (fit and assess), \code{\link[=jr2_iucn]{jr2_iucn()}} (criteria A1 and A2), \code{\link[=jr2_retro]{jr2_retro()}} (retrospective analysis and

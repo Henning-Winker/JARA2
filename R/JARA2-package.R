@@ -1,4 +1,4 @@
-#' JARA2: Bayesian state-space population trend analysis for Red List assessments in RTMB
+#' JARA2: State-space population trend analysis for Red List assessments in RTMB
 #'
 #' The next generation of JARA (Just Another Red-list Assessment; Sherley et al. 2020, Winker et al.). Main
 #' functions: [jara2()] (fit and assess), [jr2_iucn()] (criteria A1 and A2), [jr2_retro()] (retrospective analysis and

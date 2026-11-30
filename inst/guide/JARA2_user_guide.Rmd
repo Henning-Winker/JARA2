@@ -1,6 +1,6 @@
 ---
 title: "JARA2 user guide"
-subtitle: "Bayesian state-space population trend analysis for IUCN Red List assessments in RTMB"
+subtitle: "State-space population trend analysis for IUCN Red List assessments in RTMB"
 author: "Henning Winker, Richard Sherley and Nathan Pacoureau"
 date: "`r format(Sys.Date(), '%d %B %Y')`"
 output:

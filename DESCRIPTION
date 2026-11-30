@@ -1,6 +1,6 @@
 Package: JARA2
 Type: Package
-Title: Bayesian State-Space Population Trend Analysis for Red List Assessments in 'RTMB'
+Title: State-Space Population Trend Analysis for Red List Assessments in 'RTMB'
 Version: 2.0.0.9000
 Authors@R: c(
     person("Henning", "Winker", email = "henning.winker@gmail.com", role = c("aut", "cre")),
