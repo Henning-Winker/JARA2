@@ -290,6 +290,58 @@ jr2_timeblock <- function(fit){
   out
 }
 
+#' Effect of time block breaks on the rate of change
+#'
+#' The change in the mean rate of change across each `timeblock` year (the "effect", as JARA's `mean.dr`): the rate
+#' of the block after minus the rate of the block before, on the log scale, expressed as % change in the annual rate,
+#' \eqn{100(e^{r_{b+1} - r_b} - 1)}, with its credible interval and the probability of a positive effect (a higher
+#' rate of change after the break, e.g. after a management measure). For models with one component (relative indices)
+#' the rates are the estimated drifts of the blocks (JARA's effect); for census and mixed models, with one drift per
+#' component, they are the mean rates of change of the population total in each block.
+#' `jrplot_tbeffect()` plots the posterior of each effect with its median and P(effect > 0).
+#' @param fit a [jara2()] fit with `timeblock`
+#' @return `jr2_tbeffect()`: data.frame(break.year, before, after, effect, lci, uci, P.positive) with the draws (%) in
+#'   attribute "draws"; `jrplot_tbeffect()`: a ggplot
+#' @examples
+#' data(jrdat)
+#' s <- jrdat$SmoothhoundShark
+#' fit <- jara2(s$I, s$SE, GL = 13.7, timeblock = c(1998, 2008), silent = TRUE)
+#' jr2_tbeffect(fit)
+#' jrplot_tbeffect(fit)
+#' @export
+jr2_tbeffect <- function(fit){
+  tbk <- fit$settings$timeblock
+  if(!length(tbk)) stop("no timeblock in this fit", call. = FALSE)
+  nb <- length(tbk) + 1; lab <- .tb_lab(fit$yr, tbk)
+  R <- if(length(fit$components) == 1) fit$draws$mu[, seq_len(nb), drop = FALSE] else {
+    tb <- jr2_timeblock(fit); log(1 + attr(tb, "draws")/100) }
+  E <- 100*(exp(R[, -1, drop = FALSE] - R[, -nb, drop = FALSE]) - 1)
+  q <- apply(E, 2, .qs, cr = fit$settings$credibility)
+  out <- data.frame(break.year = tbk, before = lab[-nb], after = lab[-1], effect = q[2, ], lci = q[1, ], uci = q[3, ],
+                    P.positive = colMeans(E > 0))
+  attr(out, "draws") <- E
+  out
+}
+
+#' @rdname jr2_tbeffect
+#' @export
+jrplot_tbeffect <- function(fit){
+  ef <- jr2_tbeffect(fit); E <- attr(ef, "draws")
+  lab <- paste0("Break ", ef$break.year, " (", ef$before, " to ", ef$after, ")")
+  lo <- stats::quantile(E, 0.001); hi <- stats::quantile(E, 0.999)
+  d <- do.call(rbind, lapply(seq_len(ncol(E)), function(j){ den <- stats::density(E[, j], adjust = 2, from = lo, to = hi)
+    data.frame(panel = lab[j], x = den$x, y = den$y) }))
+  d$panel <- factor(d$panel, lab); ef$panel <- factor(lab, lab)
+  ggplot2::ggplot(d, ggplot2::aes(.data$x, .data$y)) +
+    ggplot2::geom_area(fill = "grey70", colour = "black", alpha = 0.6, linewidth = 0.4) +
+    ggplot2::geom_vline(xintercept = 0, linetype = 2, colour = "#d50102", linewidth = 0.7) +
+    ggplot2::geom_vline(data = ef, ggplot2::aes(xintercept = .data$effect), linewidth = 0.7) +
+    ggplot2::geom_label(data = ef, ggplot2::aes(x = Inf, y = Inf, label = sprintf("Pr(effect > 0) = %.1f%%", 100*.data$P.positive)),
+                        hjust = 1.05, vjust = 1.3, size = 3, fill = "white", linewidth = 0) +
+    ggplot2::facet_wrap(~panel, scales = "free_y", ncol = 1) + ggplot2::scale_y_continuous(expand = c(0, 0)) +
+    ggplot2::labs(x = "Effect change in the rate of change (%)", y = "Density") + .th()
+}
+
 # time block boundaries for the trajectory and rate plots
 .tb_layers <- function(fit){
   tbk <- fit$settings$timeblock
@@ -349,7 +401,7 @@ jrplot_retroiucn <- function(rt, criterion = NULL, ...){
 #' @param type `"full"` (6 panels) or `"simple"` (4 panels); ignored when `panels` is given
 #' @param criterion IUCN criterion of the IUCN panel (`"A2"` or `"A1"`; default the first evaluated)
 #' @param panels panel names, in order: any of `"poptrj"`, `"poptrj.obs"`, `"rate"`, `"state"`, `"trjobs"`, `"residuals"`, `"iucn"`,
-#'   `"changes"`, `"timeblock"`, `"criteria"`, `"procdev"`, `"jointindex"`, `"components"`, `"fits"`, `"runs"`, `"indices"`,
+#'   `"changes"`, `"timeblock"`, `"tbeffect"`, `"criteria"`, `"procdev"`, `"jointindex"`, `"components"`, `"fits"`, `"runs"`, `"indices"`,
 #'   `"rolling"`
 #' @param ncol number of columns
 #' @param base_size font size
@@ -398,6 +450,7 @@ jaraplot2 <- function(fit, type = c("full", "simple"), criterion = NULL, panels 
                     paste0("Change over ", round(stats::median(.jr2_W(fit)), 1), " years by end year")),
       procdev = ttl(jrplot_procdev(fit), "Process deviation"),
       timeblock = ttl(jrplot_timeblock(fit) + ggplot2::labs(x = "Mean annual rate of change (%)"), "Rate of change by time block", inside),
+      tbeffect = jrplot_tbeffect(fit) + ggplot2::labs(x = "Effect change (%)") + th,
       residuals = ttl(jrplot_residuals(fit), "OSA residuals"),
       jointindex = ttl(jrplot_jointindex(fit), "Joint index"),
       components = ttl(jrplot_components(fit, overlay = TRUE), "Components", if(length(fit$components) <= 6) .inside() else "none"),

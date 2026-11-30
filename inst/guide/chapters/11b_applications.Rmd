@@ -79,7 +79,13 @@ fit <- jara2(I, se, GL = GL, timeblock = 1993)  # several breaks: timeblock = c(
 jr2_timeblock(fit)                              # rate per block, P(increase), P(rate higher than before)
 jrplot_timeblock(fit)
 jrplot_rate(fit)                                # annual rates with the block means
+jrplot_tbeffect(fit)                            # effect of each break: change in the rate, P(effect > 0)
 ```
+
+The same set-up evaluates spatial management: for the Pomo/Jabuka Pit fishery restricted area (GFCM, implemented in
+2013), relative survey indices of Norway lobster from four areas were each fitted with `timeblock = 2013`, and the
+effect of the closure was the posterior of the change in the rate of change after 2013 with its probability of being
+positive (`jr2_tbeffect()`, `jrplot_tbeffect()`).
 
 ## Survey indices from spatio-temporal models
 

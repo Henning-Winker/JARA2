@@ -43,6 +43,14 @@ means (dark red):
 patchwork::wrap_plots(jrplot_rate(fit_tb), jrplot_timeblock(fit_tb), ncol = 1)
 ```
 
+The effect of each break, i.e. the change in the rate of change across the break year (as JARA's `mean.dr`, in %),
+with the probability of a positive effect, as used to evaluate fishery restricted areas and management plans:
+
+```{r model-tb-effect, fig.height = 5}
+jr2_tbeffect(fit_tb)
+jrplot_tbeffect(fit_tb)
+```
+
 The projection uses the rate of change of the last block (`proj.r` is restricted to it). In `plot(fit)` the
 `"timeblock"` panel can replace the rate-of-change panel: `jaraplot2(fit_tb, panels = c("poptrj", "timeblock",
 "state", "trjobs", "residuals", "iucn"))`.

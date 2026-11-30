@@ -53,7 +53,7 @@ fit_nuts <- jara2(jrdat$Yellowspot_skate$I, jrdat$Yellowspot_skate$SE, GL = 12, 
 | Window | round(3 GL) - 1 years | exactly max(3 GL, 10 years) (IUCN); `window = "jara"` reproduces JARA |
 | Generation length | fixed | `GL.cv`: uncertainty in GL carried through to the category probabilities |
 | Mixed trends | bootstrap across stocks | `jr2_mixed()`: joint indicator (geomean/mean/median, bootstrap, observed coverage) and proportion of stocks above thresholds |
-| Time blocks | one break (timeblock) | several breaks, `jr2_timeblock()` (rate per block, P(increase), P(faster)), block means in `jrplot_rate()` |
+| Time blocks | one break (timeblock) | several breaks, `jr2_timeblock()` (rate per block, P(increase), P(faster)), effect of each break `jr2_tbeffect()` / `jrplot_tbeffect()`, block means in `jrplot_rate()` |
 | Census components | one series per colony | `components`: several series per colony (one absolute, the others with q) |
 | Process error | shared SD | shared or per component; AR(1) option (`rho`) |
 | Status rule | most probable category | `"max"` (JARA), `"median"` or `"cumulative"` (`jr2_iucn(rule = )`) |
