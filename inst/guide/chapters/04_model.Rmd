@@ -51,6 +51,24 @@ jr2_tbeffect(fit_tb)
 jrplot_tbeffect(fit_tb)
 ```
 
+### Where to put the breaks: STARS
+
+When the break years are not known beforehand, `jr2_stars()` looks for regime shifts in the process deviations of a fit
+without time blocks (sequential t-test analysis of regime shifts, STARS; Rodionov 2004, in the version of
+Szuwalski): a shift in their mean is a change in the rate of change. It is also run on the posterior draws, to show
+how often each shift is found:
+
+```{r model-stars, fig.height = 5}
+fit_sh <- jara2(sh$I, sh$SE, GL = 13.7, silent = TRUE)
+st <- jr2_stars(fit_sh, L = 6)        # minimum regime length 6 years
+st
+jrplot_stars(st)
+```
+
+The smoothed median finds three shifts, but each is found in at most about a third of the posterior draws: the
+evidence for a change in the rate is weak. Use the suggested years as candidates, with prior knowledge of what changed
+when, rather than as tested change points.
+
 The projection uses the rate of change of the last block (`proj.r` is restricted to it). In `plot(fit)` the
 `"timeblock"` panel can replace the rate-of-change panel: `jaraplot2(fit_tb, panels = c("poptrj", "timeblock",
 "state", "trjobs", "residuals", "iucn"))`.
