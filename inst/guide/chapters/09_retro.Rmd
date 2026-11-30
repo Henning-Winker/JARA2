@@ -21,5 +21,13 @@ years:
 jrplot_retroiucn(rt)
 ```
 
+The hindcast: for each index, the reference fit, and the fit of each peel up to the first year it did not see, with
+that one-step-ahead prediction marked and the MASE in the panel label (indices without observations in the peeled
+years are not shown; a MASE based on one or two years is a weak test):
+
+```{r retro-hc, fig.height = 5}
+jrplot_hcxval(rt)
+```
+
 > **Check.** |Mohn's rho| above about 0.2 or a status that changes with one or two years of data means the
 > result is sensitive to the most recent observations; report it.

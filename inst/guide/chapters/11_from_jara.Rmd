@@ -14,9 +14,11 @@ fit  <- jara2(jrin)              # or jarainput2jara2(jrin)
 | `jara_hindcast()` | `jr2_retro()` |
 | `jrplot_fits()`, `jrplot_logfits()`, `jrplot_trjfit()`, `jrplot_residuals()`, `jrplot_runstest()`, `jrplot_PPC()`, `jrplot_jointindex()` | same names, drawn by the JABBA3 functions |
 | `jrplot_poptrj()`, `jrplot_iucn()`, `jrplot_changes()`, `jrplot_state()`, `jrplot_timeblock()`, `jrplot_indices()` | same names, JABBA3 style |
-| `jrplot_retrobias()`, `jrplot_retroiucn()` | `jrplot_retro()`, `jrplot_retroiucn()` |
+| `jrplot_retrobias()`, `jrplot_retroiucn()` | `jrplot_retro()` (alias `jrplot_retrobias()`), `jrplot_retroiucn()`, and `jrplot_hcxval()` (hindcast, JABBA3) |
 | `jara_plots()` | `plot(fit)` / `jaraplot2()` (summary panel) |
-| `jointindex()`, `mixed.trend()` | `jr2_jointindex()`, `jr2_mixed()` |
+| `jointindex()` | `jr2_jointindex()` |
+| `mixed.trend()`, `dfidx()` | same names on JARA2 fits (JARA layout), or `jr2_mixed()` |
+| `jrplot_r()` | `jrplot_r()` = `jrplot_changes()` |
 | `fit$posteriors$pop.change`, `fit$trj`, `fit$fits`, `fit$pars` | same slots |
 
 New: `jrplot_rate()`, `jrplot_trjobs()`, `jrplot_procdev()`, `jrplot_criteria()`, `jrplot_components()`,
