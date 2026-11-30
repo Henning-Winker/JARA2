@@ -298,8 +298,8 @@ jrplot_retroiucn <- function(rt, criterion = NULL, ...){
 #'
 #' A grid of panels (3 x 3 by default), as `JABBA3::jabbaplot3()`: population trajectory, annual rate of change,
 #' current and projected state relative to the first years / trend with the q-scaled indices (relative models) or the
-#' component trajectories with their observations (census and mixed models), OSA residuals, rate-of-change posteriors /
-#' IUCN plot (first criterion), category probabilities by criterion, change over the assessment window by end year.
+#' component trajectories with their observations (census and mixed models), OSA residuals, process deviations /
+#' rate-of-change posteriors, IUCN plot (first criterion), category probabilities by criterion.
 #' `plot(fit)` calls `jaraplot2(fit)`.
 #' @param fit a [jara2()] fit
 #' @param panels panel names, in order: any of `"poptrj"`, `"rate"`, `"state"`, `"trjobs"`, `"residuals"`, `"changes"`,
@@ -314,7 +314,7 @@ jrplot_retroiucn <- function(rt, criterion = NULL, ...){
 #' jaraplot2(fit, panels = c("poptrj", "iucn", "criteria", "rolling"), ncol = 2)
 #' @export
 jaraplot2 <- function(fit, panels = NULL, ncol = NULL, base_size = 9){
-  if(is.null(panels)) panels <- c("poptrj", "rate", "state", "trjobs", "residuals", "changes", "iucn", "criteria", "rolling")
+  if(is.null(panels)) panels <- c("poptrj", "rate", "state", "trjobs", "residuals", "procdev", "changes", "iucn", "criteria")
   if(is.null(ncol)) ncol <- if(length(panels) <= 4) 2 else 3
   th <- .th(base_size)
   ttl <- function(p, t, legend = "none"){                 # strip title as on the facetted JABBA3 panels
@@ -340,7 +340,7 @@ jaraplot2 <- function(fit, panels = NULL, ncol = NULL, base_size = 9){
       criteria = ttl(jrplot_criteria(fit), "IUCN criterion A"),
       rolling = ttl(jrplot_rolling(fit, crit) + ggplot2::labs(y = "Change (%)"),
                     paste0("Change over ", round(stats::median(.jr2_W(fit)), 1), " years by end year")),
-      procdev = ttl(jrplot_procdev(fit), "Process deviation", if(length(fit$components) > 1) "none" else "none"),
+      procdev = ttl(jrplot_procdev(fit), "Process deviation"),
       residuals = ttl(jrplot_residuals(fit), "OSA residuals"),
       jointindex = ttl(jrplot_jointindex(fit), "Joint index"),
       components = ttl(jrplot_components(fit, overlay = TRUE), "Components", if(length(fit$components) <= 6) .inside() else "none"),

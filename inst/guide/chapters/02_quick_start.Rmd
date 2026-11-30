@@ -30,14 +30,14 @@ jrplot_iucn(fit)
 `plot(fit)` gives the summary panel (`jaraplot2()`, the counterpart of JABBA3's `plot()`). Top row: the population
 trajectory, the annual rate of change, and the current and projected state relative to the first years (as JARA's
 `jrplot_state()`). Middle row: the trend with the q-scaled indices (census: the colony trajectories with their counts),
-the OSA residuals and the rate-of-change posteriors. Bottom row: the IUCN plot, the category probabilities under A1-A4
-and the change over 3 GL by end year:
+the OSA residuals and the process deviations. Bottom row: the rate-of-change posteriors, the IUCN plot and the category
+probabilities under A1-A4:
 
 ```{r qs-plot, fig.width = 13, fig.height = 10.5}
 plot(fit)
 ```
 
-Panels can be chosen, e.g. `jaraplot2(fit, panels = c("poptrj", "iucn", "criteria", "rolling"))`.
+Panels can be chosen, e.g. `jaraplot2(fit, panels = c("poptrj", "state", "iucn", "criteria"))`.
 
 > **Checks.** Before using the result: (i) `fit$convergence$ok` is `TRUE`; (ii) the fits and residuals show no
 > pattern ([Diagnostics](#diagnostics)); (iii) the retrospective status is stable ([Retrospective analysis](#retrospective-analysis)).

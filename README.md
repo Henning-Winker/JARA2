@@ -70,7 +70,7 @@ fit_nuts <- jara2(jrdat$Yellowspot_skate$I, jrdat$Yellowspot_skate$SE, GL = 12, 
   their JARA names (`jrplot_fits()`, `jrplot_trjfit()`, `jrplot_residuals()`, `jrplot_runstest()`, `jrplot_PPC()`,
   `jrplot_jointindex()`) and are drawn by the JABBA3 functions (`jbplot_fits()`, ...) on the JARA2 fit seen as a JABBA3
   trend fit (`jr2_as_jb3trend()`); the Red List plots (`jrplot_poptrj()`, `jrplot_iucn()`, `jrplot_criteria()`,
-  `jrplot_rolling()`, `jrplot_state()`, `jrplot_retro()`, ...) use the JABBA3 theme and colours. `plot(fit)` is a 3 x 3 summary panel as in
+  `jrplot_state()`, `jrplot_retro()`, ...) use the JABBA3 theme and colours. `plot(fit)` is a 3 x 3 summary panel as in
   JABBA3.
 
 ## Moving from JARA

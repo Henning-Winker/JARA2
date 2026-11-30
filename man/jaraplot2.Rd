@@ -29,8 +29,8 @@ a patchwork (or a list of ggplots if patchwork is not installed)
 \description{
 A grid of panels (3 x 3 by default), as \code{JABBA3::jabbaplot3()}: population trajectory, annual rate of change,
 current and projected state relative to the first years / trend with the q-scaled indices (relative models) or the
-component trajectories with their observations (census and mixed models), OSA residuals, rate-of-change posteriors /
-IUCN plot (first criterion), category probabilities by criterion, change over the assessment window by end year.
+component trajectories with their observations (census and mixed models), OSA residuals, process deviations /
+rate-of-change posteriors, IUCN plot (first criterion), category probabilities by criterion.
 \code{plot(fit)} calls \code{jaraplot2(fit)}.
 }
 \examples{
