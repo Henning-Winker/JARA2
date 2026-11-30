@@ -1,0 +1,99 @@
+# Residual diagnostics and retrospective analysis
+
+The index and trend diagnostics are the JABBA3 functions: `jrplot_fits()`, `jrplot_residuals()`, `jrplot_runstest()`,
+`jrplot_PPC()`, `jrplot_jointindex()`, `jrplot_q()`, `jrplot_indexcor()`, `jrplot_noise()` and `jrplot_hcxval()` call
+`jbplot_fits()`, `jbplot_residuals()` and so on, on the JARA2 fit seen as a JABBA3 trend fit (`jr2_as_jb3trend()`).
+JARA2 and JABBA3 graphics are therefore the same, and any JABBA3 trend tool can be applied
+(`JABBA3::jbplot_trend(jr2_as_jb3trend(fit))`).
+
+## Fits
+
+Observations, the expected index with its credible interval, and the 95% posterior predictive intervals:
+
+```{r diag-fits, fig.height = 5}
+jrplot_fits(fit)
+```
+
+## One-step-ahead residuals
+
+JARA2 uses one-step-ahead (OSA) residuals by default: the prediction error of each observation given the earlier
+ones, standardised. Unlike ordinary residuals they are independent and standard normal when the model is correct, so
+patterns are not hidden by the smoothing of the state (Thygesen et al. 2017). `type = "ordinary"` gives JARA's log
+residuals.
+
+```{r diag-res}
+jrplot_residuals(fit)
+```
+
+## Runs tests
+
+The runs test checks for non-random runs of positive or negative residuals (Carvalho et al. 2021); the shaded band is
+the 3-sigma range (green: passed, red: failed):
+
+```{r diag-runs, fig.height = 5}
+jrplot_runstest(fit)
+jr2_diags(fit)
+```
+
+## Posterior predictive check
+
+The discrepancy of the observed data against that of data replicated from the posterior; Bayesian p-values near 0
+or 1 indicate lack of fit:
+
+```{r diag-ppc, fig.height = 5}
+jrplot_PPC(fit)
+```
+
+## Catchability, index conflicts and the joint index
+
+Catchability of each index relative to the reference (first) index, the correlation of the log indices over shared
+years, and the joint index (the precision-weighted mean of the q-scaled indices, which can be passed to an assessment
+model as one index with its log-SE):
+
+```{r diag-q}
+jr_qtable(fit, digits = 3)
+jrplot_indexcor(fit)
+jrplot_jointindex(fit)
+```
+
+## Retrospective analysis
+
+`jr2_retro()` refits the model with the last years removed, with all settings (including GL) unchanged. It returns
+the trajectories with Mohn's rho, the Red List table of each peel and the hindcast cross-validation.
+
+```{r retro-fit}
+rt <- jr2_retro(fit, peels = 1:5)
+rt
+jrplot_retro(rt)
+```
+
+The Red List status by terminal year shows whether the assessment would have been the same with the data of earlier
+years: the posterior of the change over 3 GL of each peel, coloured by IUCN category, with the status on top (as Grüss
+et al. 2024; `style = "bars"` gives stacked probabilities):
+
+```{r retro-iucn, fig.height = 4}
+jrplot_retroiucn(rt)
+```
+
+## Hindcast cross-validation
+
+Each peel predicts the first year it did not see; the mean absolute scaled error (MASE; Kell et al. 2021) compares
+these predictions with the naive prediction (the last observed value). MASE < 1 means the model predicts the index
+better than the naive guess. Indices without observations in the peeled years are not shown, and a MASE based on one
+or two years is a weak test:
+
+```{r retro-hc, fig.height = 5}
+jrplot_hcxval(rt)
+```
+
+## Check 4: residuals and retrospective analysis
+
+| What | Red flag | Action |
+|---|---|---|
+| fits (`jrplot_fits()`) | observations outside the predictive intervals, systematic misfit of an index | check that index (coverage, standardisation); weight it down or drop it |
+| OSA residuals, runs tests | failed runs test, trends in the residuals | conflicting indices or a change in the trend: [Time blocks](#time-blocks-and-change-points), [Comparing runs](#comparing-runs) |
+| PPC | Bayesian p-value < 0.05 or > 0.95 | observation error misspecified: `variance.weighting`, `fixed.obsE` |
+| index correlations | negative correlations over shared years | indices of different stocks or areas: mixed trends or separate fits |
+| retrospective (`jrplot_retro()`) | \|Mohn's rho\| > 0.2 | the result rests on the last years; report it |
+| retrospective status (`jrplot_retroiucn()`) | status changes with one or two years of data | report the range of categories |
+| hindcast (`jrplot_hcxval()`) | MASE > 1 for the main indices | the model does not predict the index; treat the recent trend with caution |

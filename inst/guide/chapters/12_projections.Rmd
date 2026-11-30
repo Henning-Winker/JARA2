@@ -1,9 +1,8 @@
 # Projections
 
 Projections complete the assessment window of series shorter than 3 GL and give the projected state
-(`jrplot_state()`). Beyond the last
-year the state continues with the mean rate of change $\bar r$ of a reference period, damped near a carrying capacity
-$K$ (as in JARA):
+(`jrplot_state()`). Beyond the last year the state continues with the mean rate of change $\bar r$ of a reference
+period, damped near a carrying capacity $K$ (as in JARA):
 
 $$x_{t+1} = x_t + \bar r \left[1 - \left(N_t/K\right)^\theta\right]$$
 
@@ -24,6 +23,18 @@ zeb$r.prj
 jrplot_poptrj(zeb)
 ```
 
-> **Check.** The projected state, and the change of series shorter than 3 GL, rest on the projection, i.e. on the
-> assumption that the rate of change of the `proj.r` period continues.
-> Compare `proj.r = "all"` and `"GL1"`; if the status changes, report both.
+## Sensitivity to the projection period
+
+For the skate, whose series is shorter than 3 GL, the change over 3 GL depends on the rate that is projected:
+
+```{r proj-sens}
+fit_gl1 <- jara2(skate$I, skate$SE, GL = 12, proj.r = "GL1", silent = TRUE)
+rbind(all = fit$iucn$table[1, c("projected", "change", "lci", "uci", "status")],
+      GL1 = fit_gl1$iucn$table[1, c("projected", "change", "lci", "uci", "status")])
+```
+
+| What | Red flag | Action |
+|---|---|---|
+| `projected` years in the IUCN table | a large part of the window is projected | report it; compare `proj.r = "all"` and `"GL1"`, and report both if the status changes |
+| census projections | colonies that grew over the series dominate the projected total | use a shorter `proj.r`, or interpret the projected state with care |
+| `proj.stoch` | – | adds process error: wider intervals of the projected state, the most precautionary choice for long projections |

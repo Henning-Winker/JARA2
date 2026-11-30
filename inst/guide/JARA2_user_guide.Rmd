@@ -35,41 +35,56 @@ blockquote p { margin-bottom: 0.4em; }
 ```{r child = "chapters/01_introduction.Rmd"}
 ```
 
-```{r child = "chapters/02_quick_start.Rmd"}
+```{r child = "chapters/02_installation.Rmd"}
 ```
 
-```{r child = "chapters/03_data.Rmd"}
+```{r child = "chapters/03_quick_start.Rmd"}
 ```
 
-```{r child = "chapters/04_model.Rmd"}
+```{r child = "chapters/04_data.Rmd"}
 ```
 
-```{r child = "chapters/05_iucn.Rmd"}
+```{r child = "chapters/05_model_priors.Rmd"}
 ```
 
-```{r child = "chapters/06_census.Rmd"}
+```{r child = "chapters/06_fitting.Rmd"}
 ```
 
-```{r child = "chapters/07_projections.Rmd"}
+```{r child = "chapters/07_diagnostics.Rmd"}
 ```
 
-```{r child = "chapters/08_diagnostics.Rmd"}
+```{r child = "chapters/08_iucn.Rmd"}
 ```
 
-```{r child = "chapters/09_retro.Rmd"}
+```{r child = "chapters/09_census.Rmd"}
 ```
 
-```{r child = "chapters/10_nuts.Rmd"}
+```{r child = "chapters/10_mixed.Rmd"}
 ```
 
-```{r child = "chapters/11_from_jara.Rmd"}
+```{r child = "chapters/11_timeblocks.Rmd"}
 ```
 
-```{r child = "chapters/11b_applications.Rmd"}
+```{r child = "chapters/12_projections.Rmd"}
 ```
 
-```{r child = "chapters/12_equations.Rmd"}
+```{r child = "chapters/13_comparing_runs.Rmd"}
 ```
 
-```{r child = "chapters/13_references.Rmd"}
+```{r child = "chapters/14_nuts.Rmd"}
+```
+
+```{r child = "chapters/15_from_jara.Rmd"}
+```
+
+```{r child = "chapters/16_applications.Rmd"}
+```
+
+```{r child = "chapters/17_equations.Rmd"}
+```
+
+```{r child = "chapters/18_summary.Rmd"}
+```
+
+```{r child = "chapters/19_references.Rmd"}
 ```

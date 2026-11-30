@@ -1,0 +1,49 @@
+# Census data: African penguin
+
+Counts of breeding pairs at eleven colonies of African penguin *Spheniscus demersus*, GL = 9.9 years. Each colony is
+a component with its own trend; the total population is their sum.
+
+```{r census-fit}
+peng <- jara2(jrdat$Afr_penguin$I, model.type = "census", GL = 9.9, fixed.obsE = 0.1,
+              assessment = "African penguin", silent = TRUE)
+peng$iucn$table[, c("criterion", "start", "end", "change", "lci", "uci", "CR", "EN", "VU", "LC", "status")]
+```
+
+The total as stacked colony trajectories, with the credible interval of the total behind them, and the colony
+trajectories on the absolute scale with their counts:
+
+```{r census-stack, fig.height = 5, fig.width = 9}
+jrplot_poptrj(peng, stacked = TRUE)
+```
+
+```{r census-comp, fig.height = 6.5, fig.width = 9}
+jrplot_trjobs(peng)
+```
+
+In `plot(fit)` a census model shows the stacked total and the colony trajectories:
+
+```{r census-plot, fig.width = 12, fig.height = 7}
+plot(peng)
+```
+
+## Several series per colony
+
+When a colony is counted by more than one method, give the series the same component name: the first is absolute,
+the others get a catchability, e.g. `components = c("A", "A", "B")`.
+
+## Process error by colony
+
+The process SD is shared across colonies by default (as JARA). Colonies that fluctuate very differently can get their
+own with `sigma.proc = "component"`:
+
+```{r census-sig}
+peng_s <- jara2(jrdat$Afr_penguin$I, model.type = "census", GL = 9.9, fixed.obsE = 0.1,
+                sigma.proc = "component", silent = TRUE)
+rbind(shared = peng$iucn$table[1, c("change", "lci", "uci", "status")],
+      by.colony = peng_s$iucn$table[1, c("change", "lci", "uci", "status")])
+```
+
+> **Projections of census totals.** Each colony is projected with its own rate of change (`proj.r`). With
+> `proj.r = "all"`, colonies that grew over the whole series keep growing in the projection, so the projected total
+> can increase although it declined over the last generations. Interpret projected states of census models with care
+> ([Projections](#projections)).

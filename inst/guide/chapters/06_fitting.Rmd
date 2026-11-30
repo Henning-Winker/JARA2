@@ -1,0 +1,44 @@
+# Fitting and convergence
+
+## How a fit works
+
+`jara2()` builds the RTMB objective, finds the posterior mode of the parameters (drifts, log SDs, log q, log pk) with
+the states integrated out by the Laplace approximation (`nlminb` followed by Newton steps), computes the joint
+precision matrix of parameters and states, and draws `ndraws` (default 2000) samples from the multivariate normal
+approximation of the joint posterior. All derived quantities (trajectories, rates of change, the change over 3 GL and
+the category probabilities) are computed per draw. With `engine = "nuts"` the draws come from NUTS instead
+([NUTS](#full-posteriors-with-nuts)).
+
+```{r fit-pars}
+fit$pars
+fit$runtime
+```
+
+| Output | Contents |
+|---|---|
+| `fit$pars` | parameters: mode, posterior median and credible interval |
+| `fit$trj` | population (and component) trajectories with credible intervals, incl. projection |
+| `fit$fits`, `fit$idx` | fits to each observation; expected index in every year |
+| `fit$iucn` | IUCN table and draws of the change by criterion |
+| `fit$posteriors`, `fit$pop.posterior` | JARA-style posteriors of the change and rates; population by year |
+| `fit$draws` | all draws (states, parameters, predictions) |
+| `summary(fit)` | parameters, IUCN table, rates of change, goodness of fit, residual diagnostics |
+
+## Check 3: convergence
+
+```{r fit-conv}
+fit$convergence
+```
+
+A fit has converged when the maximum gradient of the objective is small (< 0.001) and the Hessian is positive
+definite; `jara2()` warns otherwise. `nlminb` sometimes reports "false convergence" at a valid optimum, so the
+gradient and the Hessian decide. Across the eight example datasets and seven sets of options (AR(1), variance
+weighting by index, process SD by colony, wide priors, JARA's window, stochastic projections), all 51 fits converged
+with maximum gradients below 2e-8 in 0.5-4 seconds.
+
+| What | Red flag | Action |
+|---|---|---|
+| `fit$convergence$ok` | `FALSE` | see below |
+| `max.grad` | > 0.001 | refit; simplify the model (`variance.weighting = "equal"`, `rho = 0`) |
+| `pdHess` | `FALSE` | a parameter is not identified: usually a variance near zero or an index with q confounded; fix `sigma.proc.fixed` or merge variance sets |
+| runtime | much longer than seconds | many components or years; reduce `ndraws`, set `osa = FALSE` |

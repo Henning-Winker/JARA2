@@ -1,40 +1,43 @@
-# Introduction
+# JARA2: Red List trend assessment with RTMB speed
 
 JARA (*Just Another Red-list Assessment*; Sherley et al. 2020a; Winker, Pacoureau and Sherley 2020) is a Bayesian
 state-space tool that brings the uncertainty of abundance trends into IUCN Red List assessments under criterion A
 (population reduction). It fits a random walk with drift to log abundance, observed through one or more relative
 abundance indices (CPUE, surveys) or census counts, and expresses the change over three generation lengths (GL) as
-probabilities of the Red List categories.
+probabilities of the Red List categories. It has been used for seabirds, sharks and rays, for global indicators of
+abundance change and for monitoring fisheries policy ([Applications](#applications)).
 
 JARA2 is the next generation. The model and the argument names are those of JARA, and results reproduce JARA 1.x
-([Moving from JARA](#moving-from-jara)). What changes:
+([Moving from JARA](#moving-from-jara)):
 
-- **Engine.** RTMB (Kristensen 2024) in place of JAGS: the posterior mode with the states integrated out by the
-  Laplace approximation, and draws from the joint posterior of parameters and states. A fit takes 1-5 seconds.
-  The same model can be sampled with NUTS (tmbstan).
-- **Generation length uncertainty.** `GL.cv` gives the GL a distribution; each posterior draw gets its own GL and
-  assessment window, so the category probabilities include the uncertainty in GL.
-- **IUCN window.** The change is measured over exactly max(3 GL, 10 years); `window = "jara"` keeps JARA's
-  convention.
-- **Census components.** Several series can observe the same subpopulation (e.g. ground and aerial counts).
-- **Diagnostics.** One-step-ahead (OSA) residuals, runs tests, posterior predictive checks, retrospective analysis
-  with Mohn's rho and the retrospective Red List status, and hindcast cross-validation.
-- **Graphics.** ggplot2 (`jrplot_*()`).
+- **RTMB engine.** The posterior mode with the states integrated out by the Laplace approximation, and draws from
+  the joint posterior of parameters and states: a fit takes 1-5 seconds instead of minutes with JAGS. The same model
+  can be sampled with NUTS (tmbstan) ([NUTS](#full-posteriors-with-nuts)).
+- **Uncertainty in generation length.** `GL.cv` gives each posterior draw its own GL and assessment window, so the
+  category probabilities include the uncertainty in GL.
+- **IUCN window.** The change is measured over exactly max(3 GL, 10 years); `window = "jara"` keeps JARA's convention.
+- **Inputs.** Data frames, `FLIndices`, and JABBA, JABBA3 and JARA input objects.
+- **Census components** with several series per colony, **mixed trends** with joint indicators across stocks and the
+  proportion of stocks above or below reference points, **time blocks** with the effect of each break, and **STARS**
+  to find candidate break years.
+- **Diagnostics** shared with JABBA3: one-step-ahead (OSA) residuals, runs tests, posterior predictive checks,
+  retrospective analysis with the retrospective Red List status, and hindcast cross-validation.
+- **Graphics** in the style of JABBA3, with JARA's function names (`jrplot_*()`), and a summary panel `plot(fit)`.
 
-## Installation
+## About this guide
 
-```{r install, eval = FALSE}
-# install.packages("remotes")
-remotes::install_github("Henning-Winker/JARA2")
-```
+**Part I** goes through an assessment from the data to the Red List status: installation, a quick start, the data,
+model options and priors, fitting and convergence, residual diagnostics and the retrospective analysis, and the Red
+List assessment itself, with four **checks** on the way (what to look at, what is a red flag, what to do about it):
 
-NUTS needs `tmbstan` (and `rstan`) in addition. Nothing else, and no JAGS, is needed.
+| Check | Chapter | Question |
+|---|---|---|
+| 1 | [Data](#data) | Are the indices consistent, and are their errors sensible? |
+| 2 | [Model options and priors](#model-options-and-priors) | Do the data inform the variances, or do the priors? |
+| 3 | [Fitting and convergence](#fitting-and-convergence) | Did the fit converge? |
+| 4 | [Residual diagnostics and retrospective analysis](#residual-diagnostics-and-retrospective-analysis) | Does the model fit the data, and is the status stable? |
 
-```{r load}
-library(JARA2)
-data(jrdat)
-names(jrdat)
-```
-
-`jrdat` holds the eight example datasets of JARA; `jara.examples` the settings used with them (generation
-length, model type, additional observation error).
+**Part II** covers census data, mixed trends and joint indicators, time blocks and change points, projections,
+comparing runs, NUTS, moving from JARA, and the published applications. The guide ends with the model equations and a
+summary of the checks and functions. All examples use the data in the package: `jrdat` (the eight examples of JARA)
+and `ices_status` (73 ICES stocks).

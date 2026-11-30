@@ -436,7 +436,7 @@ jrplot_retroiucn <- function(rt, criterion = NULL, style = c("density", "bars"),
 #' @param type `"full"` (6 panels) or `"simple"` (4 panels); ignored when `panels` is given
 #' @param criterion IUCN criterion of the IUCN panel (`"A2"` or `"A1"`; default the first evaluated)
 #' @param panels panel names, in order: any of `"poptrj"`, `"poptrj.obs"`, `"rate"`, `"state"`, `"trjobs"`, `"residuals"`, `"iucn"`,
-#'   `"changes"`, `"timeblock"`, `"tbeffect"`, `"criteria"`, `"procdev"`, `"jointindex"`, `"components"`, `"fits"`, `"runs"`, `"indices"`,
+#'   `"changes"`, `"timeblock"`, `"tbeffect"`, `"priorpost"`, `"criteria"`, `"procdev"`, `"jointindex"`, `"components"`, `"fits"`, `"runs"`, `"indices"`,
 #'   `"rolling"`
 #' @param ncol number of columns
 #' @param base_size font size
@@ -486,6 +486,7 @@ jaraplot2 <- function(fit, type = c("full", "simple"), criterion = NULL, panels 
       procdev = ttl(jrplot_procdev(fit), "Process deviation"),
       timeblock = ttl(jrplot_timeblock(fit) + ggplot2::labs(x = "Mean annual rate of change (%)"), "Rate of change by time block", inside),
       tbeffect = jrplot_tbeffect(fit) + ggplot2::labs(x = "Effect change (%)") + th,
+      priorpost = jrplot_priorpost(fit) + th,
       residuals = ttl(jrplot_residuals(fit), "OSA residuals"),
       jointindex = ttl(jrplot_jointindex(fit), "Joint index"),
       components = ttl(jrplot_components(fit, overlay = TRUE), "Components", if(length(fit$components) <= 6) .inside() else "none"),
@@ -612,4 +613,48 @@ jrplot_trjobs <- function(fit, log = FALSE, cr = 0.9, ...){
                         fill = "white", linewidth = 0, label.padding = ggplot2::unit(0.1, "lines"), colour = "grey30")
   p + ggplot2::expand_limits(y = 0) + .sx() + ggplot2::labs(x = "Year", y = "Population size") + .th() +
     ggplot2::theme(legend.position = "right")
+}
+
+#' Prior and posterior of the variance parameters
+#'
+#' Densities of the prior (grey) and the posterior (blue) of the process SD and, where estimated, the additional
+#' observation SD (as `JABBA3::jbplot_priorpost()`), with the ratio of posterior to prior median (PPMR) and of
+#' posterior to prior variance on the log scale (PPVR). A posterior equal to the prior (PPVR near 1) means the data carry
+#' little information on that parameter; a posterior piled up at the lower end of the prior means the variance is
+#' weakly identified and the prior holds it away from zero.
+#' @param fit a [jara2()] fit
+#' @return a ggplot; the table in attribute "table"
+#' @examples
+#' data(jrdat)
+#' fit <- jara2(jrdat$SmoothhoundShark$I, jrdat$SmoothhoundShark$SE, GL = 13.7, silent = TRUE)
+#' jrplot_priorpost(fit)
+#' @export
+jrplot_priorpost <- function(fit){
+  pr <- fit$settings$priors; dr <- fit$draws
+  pars <- list()
+  if(isFALSE(fit$settings$sigma.proc.fixed)) for(j in seq_len(ncol(dr$sdp)))
+    pars[[if(ncol(dr$sdp) > 1) paste0("sigma.proc.", fit$components[j]) else "sigma.proc"]] <- list(x = dr$sdp[, j], p = pr$sigma)
+  if(!identical(fit$settings$variance.weighting, "fixed")) for(j in seq_len(ncol(dr$sdi)))
+    pars[[paste0("tau", if(ncol(dr$sdi) > 1) paste0(".", j) else "")]] <- list(x = dr$sdi[, j], p = pr$tau)
+  if(!length(pars)) stop("no estimated variance parameters", call. = FALSE)
+  d <- do.call(rbind, lapply(names(pars), function(n){
+    x <- pars[[n]]$x; p <- pars[[n]]$p
+    hi <- max(stats::quantile(x, 0.995), stats::qlnorm(0.95, log(p[1]), p[2]))
+    g <- seq(1e-4, hi, length.out = 300)
+    rbind(data.frame(parameter = n, type = "Prior", x = g, y = stats::dlnorm(g, log(p[1]), p[2])),
+          data.frame(parameter = n, type = "Posterior", x = g,
+                     y = stats::approx(stats::density(x, from = 0, to = hi, adjust = 1.5), xout = g)$y))
+  }))
+  tab <- do.call(rbind, lapply(names(pars), function(n){ x <- pars[[n]]$x; p <- pars[[n]]$p
+    data.frame(parameter = n, prior.median = p[1], post.median = stats::median(x), PPMR = stats::median(x)/p[1],
+               PPVR = stats::var(log(x))/p[2]^2) }))
+  lab <- stats::setNames(sprintf("%s\nPPMR = %.2f, PPVR = %.2f", tab$parameter, tab$PPMR, tab$PPVR), tab$parameter)
+  p <- ggplot2::ggplot(d, ggplot2::aes(.data$x, .data$y, fill = .data$type, colour = .data$type)) +
+    ggplot2::geom_area(alpha = 0.45, position = "identity", linewidth = 0.4) +
+    ggplot2::scale_fill_manual(values = c(Prior = "grey60", Posterior = "dodgerblue"), name = NULL) +
+    ggplot2::scale_colour_manual(values = c(Prior = "grey40", Posterior = "dodgerblue4"), name = NULL) +
+    ggplot2::facet_wrap(~parameter, scales = "free", labeller = ggplot2::as_labeller(lab)) +
+    ggplot2::labs(x = NULL, y = "Density") + .th() + ggplot2::theme(legend.position = "bottom")
+  attr(p, "table") <- tab
+  p
 }

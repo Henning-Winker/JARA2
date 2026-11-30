@@ -15,7 +15,7 @@ set-up is specified in JARA2.
 | Coastal sharks (Pacoureau et al. 2023) | US Atlantic indices | time block at 1993 | `timeblock = 1993`; `jrplot_timeblock()` |
 | North Sea fishes (Grüss et al. 2024) | VAST survey indices with SEs | relative, VAST uncertainty propagated | `se` from VAST; `jr2_jointindex()` |
 | CFP stock status indicators (STECF 2022) | F/FMSY and SSB series of many stocks | mixed trends, bootstrapped across stocks | `model.type = "mixed.trends"` + `jr2_mixed()` |
-| Northeast Atlantic rebuilding (Winker et al. 2026) | F/FMSY and B/BMSY of 73 ICES stocks | mixed trends; proportion of stocks above reference points | `jr2_mixed(threshold = 1)`, data `ices_status` (worked example below) |
+| Northeast Atlantic rebuilding (Winker et al. 2026) | F/FMSY and B/BMSY of 73 ICES stocks | mixed trends; proportion of stocks above reference points | `jr2_mixed(threshold = 1)`, data `ices_status` ([Mixed trends](#mixed-trends-and-joint-indicators)) |
 
 ## Seabird colonies: census counts
 
@@ -95,54 +95,6 @@ probabilities. In JARA2, pass the VAST index and its log-scale SE as `I` and `se
 
 ## Fisheries indicators: mixed trends across stocks
 
-For the monitoring of the Common Fisheries Policy (STECF 2022) JARA was extended with the mixed-trend option: each
-stock's indicator (F/FMSY, or SSB relative to a reference year) follows its own state-space trend, missing years are
-predicted from that trend rather than an average year effect, and the stocks are combined into a joint indicator with
-a bootstrap across stocks. Winker et al. (2026) used the same approach for the joint trajectories of F/FMSY and
-B/BMSY of 73 ICES stocks, and for the proportion of stocks above BMSY.
-
-In JARA2, fit the indicator series with `model.type = "mixed.trends"` (each series its own state, q = 1, so the
-states stay on the indicator scale) and combine them with `jr2_mixed()`. Each quantity is a run: a named list of
-fits gives one joint indicator per run, with its own threshold and `direction` (the proportion of stocks with
-F < FMSY, but with B > BMSY). The data of Winker et al. (2026) are included as `ices_status`: F/FMSY, B/BMSY and
-B/Btrigger of 73 ICES stocks, 1970-2020. To keep the example fast it uses the 31 gadoid stocks (cods, hakes and
-relatives); the paper's analysis of all 73 stocks is the same call with `ices_status` in place of `gad`. Settings as
-in the paper: additional observation error 0.05, a time block in 2015, and `backcast.na = 2000` (before 2000 a stock
-enters the indicator only from its first assessment year).
-
-```{r app-ices-fit}
-data(ices_status)
-gad <- ices_status[ices_status$order == "Gadiformes", ]
-wide <- function(d, v){
-  w <- reshape(d[, c("year", "stock", v)], idvar = "year", timevar = "stock", direction = "wide")
-  names(w) <- sub(paste0("^", v, "\\."), "", names(w)); w[order(w$year), ]
-}
-runs <- c("F/Fmsy" = "FFmsy", "B/Bmsy" = "BBmsy", "B/Btrigger" = "BBtri")
-fits <- lapply(runs, function(v) jara2(wide(gad, v), model.type = "mixed.trends", GL = 5, fixed.obsE = 0.05,
-                                       timeblock = 2015, credibility = 0.9, criteria = "A2", ndraws = 1000,
-                                       osa = FALSE, silent = TRUE))
-mx <- jr2_mixed(fits, backcast.na = 2000, threshold = 1, direction = c("below", "above", "above"))
-```
-
-The joint indicators (geometric means, bootstrapped across stocks) with 50% and 90% credible intervals and the
-observed values of each year (`type = "median"`), and the proportion of stocks on the sustainable side of each
-reference point (`type = "prob"`):
-
-```{r app-ices-plot, fig.height = 7.5}
-patchwork::wrap_plots(jrplot_mixed(mx, type = "median", ref = 1), jrplot_mixed(mx, type = "prob"), ncol = 1)
-```
-
-```{r app-ices-tab}
-do.call(rbind, lapply(names(mx), function(n){
-  t <- mx[[n]]$trj; p <- mx[[n]]$prop
-  data.frame(run = n, year = c(2000, 2020), median = t$mu[match(c(2000, 2020), t$year)],
-             prob = p$mu[match(c(2000, 2020), p$year)], prob.obs = p$obs[match(c(2000, 2020), p$year)])
-}))
-```
-
-For all 73 stocks this reproduces the results of the paper: F/FMSY fell from its peak in 1999 (1.83) to just below
-FMSY in 2020 (0.91), with about half of the stocks still fished above FMSY, while B/BMSY rose from 0.47 in 2000 to 0.68
-in 2020, with about 40% of the stocks above BMSY. The gadoids are further from the targets than the average stock.
-
-`coverage = "observed"` uses a stock only in the years it was assessed; `"all"` (default) uses the state-space
-predictions for missing years, which corrects for years with incomplete coverage.
+For the monitoring of the Common Fisheries Policy (STECF 2022) JARA was extended with the mixed-trend option, which
+Winker et al. (2026) used for the joint trajectories of F/FMSY and B/BMSY of 73 ICES stocks. The worked example is in
+[Mixed trends and joint indicators](#mixed-trends-and-joint-indicators).

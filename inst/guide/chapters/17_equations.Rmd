@@ -32,6 +32,18 @@ $$C_j = 100\left[\frac{\tilde N_{j}(E)}{\tilde N_{j}(E - W_j)} - 1\right]$$
 where $\tilde N$ is the centred 3-year median of $N$, interpolated log-linearly at non-integer years. The category
 probabilities are the proportions of draws in each category.
 
+**Time block effect.** For a break between blocks $b-1$ and $b$, the effect is the change in the mean annual
+rate of change (log scale $\bar r$), $100\,[\exp(\bar r_b - \bar r_{b-1}) - 1]$ in %, per draw.
+
+**STARS.** The process deviations $\epsilon_t$ (smoothed posterior median, and each draw) are tested sequentially
+for a shift in mean (Rodionov 2004): a new regime starts in year $t$ when the mean of the following $L$ years
+differs from the current regime mean by more than $t_{1-p/2, 2L-2}\sqrt{2 s^2/L}$, $s^2$ the pooled variance of
+the deviations; $P(\text{shift})$ is the proportion of draws with a shift within one year.
+
+**Joint indicator (mixed trends).** For run $r$ with series $k = 1..K$, the indicator in year $t$ is
+$\exp\left(\frac{1}{K}\sum_k x^*_{k,t}\right)$, with $x^*_{k,t}$ drawn per draw from a bootstrap sample of the
+series; the proportion above (below) a threshold $h$ is $\frac{1}{K}\sum_k 1[x^*_{k,t} > \log h]$.
+
 **Estimation.** The posterior mode of the fixed effects ($\mu$, $\log\sigma$, $\log\tau$, $\log q$, $\rho$,
 $\log pk$) with the states integrated out by the Laplace approximation (RTMB), then $n$ draws from
 $N(\hat\theta, H^{-1})$, where $H$ is the joint precision matrix of the fixed effects and the states at the mode; or

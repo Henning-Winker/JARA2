@@ -1,0 +1,70 @@
+# Model options and priors
+
+The state is log abundance $x_t$, a random walk with drift ([Model equations](#model-equations)):
+$x_t = x_{t-1} + \mu - \sigma^2/2 + \epsilon_t$, $\epsilon_t \sim N(0, \sigma^2)$, where $\mu$ is the mean annual
+rate of change of mean abundance and $\sigma$ the process SD. Each index observes the state with error. The drift
+$\mu$, the SDs and the catchabilities are parameters (fixed effects); the states are random effects.
+
+## Observation error
+
+| `variance.weighting` | Additional observation SD $\tau$ |
+|---|---|
+| `"equal"` (default) | one $\tau$ for all indices |
+| `"model"` | one $\tau$ per index |
+| `"fixed"` | none: input SEs and `fixed.obsE` only |
+| integer vector, e.g. `c(1, 1, 2)` | one $\tau$ per group of indices |
+
+The total observation variance is $se^2 + fixed.obsE^2 + \tau^2$. How the indices are weighted can change the
+result more than anything else ([Comparing runs](#comparing-runs)).
+
+## Process error
+
+- `sigma.proc.fixed = 0.1` fixes the process SD (default: estimated).
+- `sigma.proc = "component"` estimates one process SD per census component (default: shared, as JARA).
+- `rho` gives the process deviations an AR(1) structure: a fixed value or `"est"`. Persistent deviations are typical
+  of long-lived species, where good and bad years carry over through the age structure.
+- `bias.correct = TRUE` (JARA) subtracts $\sigma^2/2$ so that $\mu$ is the rate of change of mean abundance.
+- `timeblock` gives the drift a new value after each given year ([Time blocks](#time-blocks-and-change-points)).
+
+## Priors
+
+The priors are weak (`jr2_priors()`); they keep the posterior proper and stop the variances collapsing to zero at the
+mode:
+
+| Parameter | Prior | JARA 1.x |
+|---|---|---|
+| mean rate of change $\mu$ | $N(0, 10)$ | $N(0, 31.6)$ |
+| process SD $\sigma$ | lognormal, median 0.1, log-SD 1.5 | gamma(0.001, 0.001) on $1/\sigma^2$ |
+| additional observation SD $\tau$ | lognormal, median 0.1, log-SD 1.5 | gamma(0.001, 0.001) on $1/\tau^2$ |
+| log q | $N(0, 10)$ | gamma on $1/q$ |
+
+```{r model-priors, eval = FALSE}
+jara2(skate$I, skate$SE, GL = 12, priors = jr2_priors(sigma = c(0.05, 1)))
+```
+
+## Check 2: prior and posterior
+
+`jrplot_priorpost()` compares the prior and the posterior of the variances, with the ratio of posterior to prior
+median (PPMR) and of posterior to prior variance on the log scale (PPVR). For the skate the data inform both SDs:
+
+```{r model-pp, fig.height = 3.5}
+jrplot_priorpost(fit)
+```
+
+For the smoothhound shark the process SD is weakly identified: its posterior piles up near zero, below the prior
+median, and a wider prior moves it further down (the status does not change):
+
+```{r model-pp-sh, fig.height = 3.5}
+sh <- jrdat$SmoothhoundShark
+fit_sh <- jara2(sh$I, sh$SE, GL = 13.7, silent = TRUE)
+fit_sh_w <- jara2(sh$I, sh$SE, GL = 13.7, priors = jr2_priors(sigma = c(0.1, 3)), silent = TRUE)
+jrplot_priorpost(fit_sh)
+rbind(default = fit_sh$iucn$table[1, c("change", "lci", "uci", "status")],
+      wide.prior = fit_sh_w$iucn$table[1, c("change", "lci", "uci", "status")])
+```
+
+| What | Red flag | Action |
+|---|---|---|
+| posterior vs prior of $\sigma$, $\tau$ (`jrplot_priorpost()`) | posterior equal to the prior (PPVR near 1) | the data carry no information on it: report, run sensitivities over the prior |
+| | posterior at zero, below the prior median | weakly identified: the prior holds it; check the status with a wider prior or NUTS |
+| $\sigma$ (`fit$pars`) | very large process SD (> 0.5) | conflicting indices or outliers: check Check 1 and the residuals |

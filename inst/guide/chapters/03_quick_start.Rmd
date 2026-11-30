@@ -1,0 +1,55 @@
+# Quick start: your first assessment
+
+Yellowspotted skate *Leucoraja wallacei*: four demersal survey indices off South Africa with log-scale standard
+errors, GL = 12 years.
+
+```{r qs-fit}
+skate <- jrdat$Yellowspot_skate
+fit <- jara2(skate$I, skate$SE, GL = 12, assessment = "Yellowspotted skate")
+fit
+```
+
+The printout gives the parameters (the mean annual rate of change `mu.r` on the log scale, the process SD, the
+additional observation SD `tau` and the catchabilities of the indices relative to the first) and the IUCN table: for
+criteria A2 and A1 the assessment window, the median change (%) with its credible interval, the probability of a
+decline and of each category, and the status.
+
+## Quick output: `plot(fit)`
+
+`plot(fit)` gives the summary panel (`jaraplot2()`, the counterpart of JABBA3's `plot()`). Top row: the population
+trajectory with the 1-3 GL marks, the rate of change over all years and the last 1-3 GL, and the current and
+projected state relative to the first years (as JARA's `jrplot_state()`). Bottom row: the trend with the q-scaled
+indices (census: the colony trajectories with their counts), the OSA residuals and the posterior of the change over 3
+GL on the IUCN category bands:
+
+```{r qs-plot, fig.width = 12, fig.height = 7}
+plot(fit)
+```
+
+`type = "simple"` gives four panels, and `criterion = "A1"` switches the IUCN panel:
+
+```{r qs-simple, fig.width = 9, fig.height = 7}
+plot(fit, type = "simple", criterion = "A1")
+```
+
+## Individual plots
+
+Each panel is a function of its own, and panels can be chosen by name, e.g.
+`jaraplot2(fit, panels = c("poptrj", "timeblock", "priorpost", "iucn"))`:
+
+| Plot | Shows |
+|---|---|
+| `jrplot_poptrj()` | population trajectory, projection, GL marks (census: `stacked = TRUE`) |
+| `jrplot_trjobs()` | trend with the q-scaled indices; census: colony trajectories with counts |
+| `jrplot_changes()`, `jrplot_rate()` | rate of change over GL windows; annual rate by year |
+| `jrplot_state()` | current and projected state relative to the first years |
+| `jrplot_iucn()`, `jrplot_criteria()` | change over 3 GL on the IUCN bands; category probabilities |
+| `jrplot_fits()`, `jrplot_residuals()`, `jrplot_runstest()`, `jrplot_PPC()` | index fits and residual diagnostics (JABBA3) |
+| `jrplot_retro()`, `jrplot_retroiucn()`, `jrplot_hcxval()` | retrospective analysis and hindcast |
+
+The population trajectory and the IUCN plot of the skate (the dashed line is the projection that completes the
+3-GL window of this 29-year series):
+
+```{r qs-ind, fig.height = 7.5}
+patchwork::wrap_plots(jrplot_poptrj(fit), jrplot_iucn(fit), ncol = 1)
+```

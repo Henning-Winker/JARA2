@@ -28,7 +28,7 @@ jaraplot2(
 \item{criterion}{IUCN criterion of the IUCN panel (\code{"A2"} or \code{"A1"}; default the first evaluated)}
 
 \item{panels}{panel names, in order: any of \code{"poptrj"}, \code{"poptrj.obs"}, \code{"rate"}, \code{"state"}, \code{"trjobs"}, \code{"residuals"}, \code{"iucn"},
-\code{"changes"}, \code{"timeblock"}, \code{"tbeffect"}, \code{"criteria"}, \code{"procdev"}, \code{"jointindex"}, \code{"components"}, \code{"fits"}, \code{"runs"}, \code{"indices"},
+\code{"changes"}, \code{"timeblock"}, \code{"tbeffect"}, \code{"priorpost"}, \code{"criteria"}, \code{"procdev"}, \code{"jointindex"}, \code{"components"}, \code{"fits"}, \code{"runs"}, \code{"indices"},
 \code{"rolling"}}
 
 \item{ncol}{number of columns}

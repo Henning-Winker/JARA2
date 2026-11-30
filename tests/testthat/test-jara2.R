@@ -131,3 +131,13 @@ test_that("inputs: data.frame, JABBA data list, jb3_data, build_jabba-like, FLIn
   d4 <- jr2_data(fl)
   expect_equal(d0$long[, c("index", "year", "obs", "se")], d4$long[, c("index", "year", "obs", "se")])
 })
+
+test_that("jrplot_priorpost returns a ggplot with the PPMR/PPVR table", {
+  s <- jrdat$Yellowspot_skate
+  f <- jara2(s$I, s$SE, GL = 12, ndraws = 300, osa = FALSE, silent = TRUE)
+  p <- jrplot_priorpost(f)
+  expect_s3_class(p, "ggplot")
+  tb <- attr(p, "table")
+  expect_true(all(c("sigma.proc", "tau") %in% tb[[1]]))
+  expect_true(all(is.finite(unlist(tb[sapply(tb, is.numeric)]))))
+})

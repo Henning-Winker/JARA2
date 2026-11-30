@@ -1,0 +1,33 @@
+# Installation
+
+## Required
+
+JARA2 needs R (>= 4.1) and installs from GitHub with its dependencies, including JABBA3 (graphics and trend tools)
+and RTMB:
+
+```{r install, eval = FALSE}
+# install.packages("remotes")
+remotes::install_github("Henning-Winker/JARA2")
+```
+
+No JAGS is needed.
+
+## Optional
+
+| Package | For |
+|---|---|
+| `tmbstan`, `rstan` | full posteriors with NUTS (`engine = "nuts"`) |
+| `FLCore` | indices as `FLIndices` |
+| `JARA` | converting JARA inputs (`jarainput2jara2()`) and the validation scripts |
+
+## Check the installation
+
+```{r load}
+library(JARA2)
+packageVersion("JARA2")
+data(jrdat)
+names(jrdat)
+```
+
+`jrdat` holds the eight example datasets of JARA; `jara.examples` the settings used with them (generation length,
+model type, additional observation error).

@@ -1,0 +1,46 @@
+# Comparing runs
+
+A Red List assessment should show how robust the status is to the choices made in the model. Because a fit takes
+seconds, a set of runs is quick. For the Atlantic blue marlin CPUE (GL = 7.3), six runs that differ in observation
+error, process error, priors, the projection period and the assessment window:
+
+```{r cmp-fit}
+bm <- jrdat$Bluemarlin_Atl_CPUE
+runs <- list(
+  default    = list(),
+  tau.index  = list(variance.weighting = "model"),
+  ar1        = list(rho = "est"),
+  wide.prior = list(priors = jr2_priors(sigma = c(0.1, 3), tau = c(0.1, 3))),
+  proj.GL1   = list(proj.r = "GL1"),
+  jara.win   = list(window = "jara"))
+fits_bm <- lapply(runs, function(a) do.call(jara2, c(list(I = bm$I, se = bm$SE, GL = 7.3, silent = TRUE), a)))
+cmp <- do.call(rbind, lapply(names(fits_bm), function(n){
+  f <- fits_bm[[n]]; t <- f$iucn$table[f$iucn$table$criterion == "A2", ]
+  data.frame(run = n, converged = f$convergence$ok, sigma = round(f$pars$median[f$pars$parameter == "sigma.proc"], 3),
+             t[, c("window", "change", "lci", "uci", "CR", "EN", "VU", "LC", "status")])
+}))
+cmp
+```
+
+The trajectories of the runs together:
+
+```{r cmp-plot, fig.height = 4.5}
+library(ggplot2)
+trj <- do.call(rbind, lapply(names(fits_bm), function(n){
+  d <- fits_bm[[n]]$trj; d <- d[d$name == "total" & d$estimation == "fit", ]; d$run <- n; d }))
+ggplot(trj, aes(year, mu, colour = run)) + geom_line(linewidth = 0.8) +
+  labs(x = "Year", y = "Population (relative)", colour = NULL) + JABBA3::theme_jabba3()
+```
+
+The default run is Least Concern, close to the VU threshold. One additional observation SD per index
+(`tau.index`) gives Vulnerable, and JARA's window (21 instead of 21.9 years) Near Threatened, while AR(1) process
+error, wider priors and the projection period change little.
+
+How the indices are weighted against each other (`variance.weighting`) usually matters more than the priors or AR(1)
+process error, because it decides which index dominates the trend when they disagree. Report the runs that are
+plausible given the diagnostics, and the range of status across them.
+
+| What | Red flag | Action |
+|---|---|---|
+| status across plausible runs | the status changes between runs | report the range; choose the reference run on the diagnostics (residuals, PPC, retrospective) |
+| one run differs | e.g. only `variance.weighting = "model"` | look at the index fits of that run: which index drives the difference? |

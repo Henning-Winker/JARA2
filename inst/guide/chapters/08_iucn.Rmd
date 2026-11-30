@@ -3,16 +3,16 @@
 ## Criteria and windows
 
 The assessment window is $W = \max(3\,GL, 10)$ years. JARA2 computes the change in population size over the window
-for every posterior draw, with the abundance at each end taken as the median of the three years around it (as
-JARA; `smooth = "none"` uses the year itself):
+for every posterior draw, with the abundance at each end taken as the median of the three years around it (as JARA;
+`smooth = "none"` uses the year itself):
 
 | Criterion | Window | Thresholds CR / EN / VU |
 |---|---|---|
-| A1 | past W years; causes reversible, understood and ceased | 90 / 70 / 50% |
 | A2 | past W years | 80 / 50 / 30% |
+| A1 | past W years; causes reversible, understood and ceased | 90 / 70 / 50% |
 
 If the series is shorter than W, the window starts in the first year and is completed with the projection, as in
-JARA (column `projected` in the table): the change is then partly a forecast (chapter [Projections](#projections)).
+JARA (column `projected` in the table): the change is then partly a forecast ([Projections](#projections)).
 
 ```{r iucn-table}
 fit$iucn
@@ -21,18 +21,8 @@ fit$iucn
 `jr2_iucn()` recomputes the table, e.g. with a Near Threatened band or another status rule:
 
 ```{r iucn-nt}
-jr2_iucn(fit, c("A2", "A1"), NT = TRUE)
+jr2_iucn(fit, NT = TRUE)
 jrplot_iucn(fit, criterion = "A1", NT = TRUE)
-```
-
-## Current and projected state
-
-As JARA's `jrplot_state()`: the population in the last data year and 3 GL later (projected) relative to the
-first three years, with the probability of falling below a quasi-extinction threshold (1% of the reference):
-
-```{r iucn-state}
-jr2_state(fit)[c("state", "prob.extinct")]
-jrplot_state(fit)
 ```
 
 ## Status rules
@@ -53,11 +43,30 @@ rbind(known = fit$iucn$table[1, c("change", "lci", "uci", "CR", "EN", "VU", "LC"
       cv0.25 = fit_gl$iucn$table[1, c("change", "lci", "uci", "CR", "EN", "VU", "LC")])
 ```
 
+## Rates of change
+
+The mean annual rate of change over all years and the last 1, 2 and 3 GL shows whether the decline is accelerating:
+
+```{r iucn-rates, fig.height = 4}
+summary(fit)$annual.change.pct
+jrplot_changes(fit)
+```
+
+## Current and projected state
+
+As JARA's `jrplot_state()`: the population in the last data year and 3 GL later (projected) relative to the first
+three years, with the probability of falling below a quasi-extinction threshold (1% of the reference):
+
+```{r iucn-state, fig.height = 4}
+jr2_state(fit)[c("state", "prob.extinct")]
+jrplot_state(fit)
+```
+
 ## JARA's window
 
 JARA 1.x measures the change between the years `round(3 GL)` apart in its year index, i.e. over round(3 GL) - 1
-years. `window = "jara"` reproduces this (used for the validation in [Moving from JARA](#moving-from-jara)). For GL = 7.3
-the difference is one year (21 instead of 21.9), which can move a borderline case across a threshold.
+years. `window = "jara"` reproduces this ([Moving from JARA](#moving-from-jara)). For GL = 7.3 the difference is one
+year (21 instead of 21.9), which can move a borderline case across a threshold.
 
 ## Simple estimators
 

@@ -1,0 +1,24 @@
+# Summary of checks
+
+| Check | What | Red flag | Action |
+|---|---|---|---|
+| 1 Data | index trends, SEs, zeros, coverage | opposite trends; SEs of 0; series much shorter than 3 GL | check stock structure; set `fixed.obsE`; report the projected part |
+| 2 Priors | `jrplot_priorpost()` | posterior equal to the prior, or piled up at zero | sensitivity runs over the prior; NUTS |
+| 3 Convergence | `fit$convergence` | `ok = FALSE`, max gradient > 0.001, no positive definite Hessian | simplify the variance structure; fix the process SD |
+| 4 Diagnostics | fits, OSA residuals, runs, PPC | failed runs tests, p-values < 0.05 or > 0.95 | reweight or drop indices; time blocks |
+| 4 Retrospective | `jr2_retro()` | \|Mohn's rho\| > 0.2; status changes between peels; MASE > 1 | report the range of status |
+| Robustness | [Comparing runs](#comparing-runs) | status changes between plausible runs | report the range; choose the reference run on the diagnostics |
+
+# Function reference
+
+| Task | Functions |
+|---|---|
+| data | `jr2_data()`, `jrplot_indices()`, `jarainput2jara2()` |
+| fit | `jara2()`, `jr2_priors()`, `summary()`, `coef()` |
+| Red List | `jr2_iucn()`, `iucn_thresholds()`, `iucn_probs()`, `iucn_estimators()`, `jr2_state()` |
+| plots | `plot()` / `jaraplot2()`, `jrplot_poptrj()`, `jrplot_trjobs()`, `jrplot_components()`, `jrplot_changes()`, `jrplot_rate()`, `jrplot_state()`, `jrplot_iucn()`, `jrplot_criteria()`, `jrplot_priorpost()` |
+| diagnostics | `jrplot_fits()`, `jrplot_residuals()`, `jrplot_runstest()`, `jrplot_PPC()`, `jr2_diags()`, `jrplot_q()`, `jr_qtable()`, `jrplot_indexcor()`, `jrplot_jointindex()`, `jr2_jointindex()` |
+| retrospective | `jr2_retro()`, `jrplot_retro()`, `jrplot_retroiucn()`, `jrplot_hcxval()` |
+| time blocks | `jr2_timeblock()`, `jrplot_timeblock()`, `jr2_tbeffect()`, `jrplot_tbeffect()`, `jr2_stars()`, `jrplot_stars()` |
+| mixed trends | `jr2_mixed()`, `jrplot_mixed()`, `mixed.trend()`, `dfidx()` |
+| JABBA3 | `jr2_as_jb3trend()` (any JABBA3 trend tool) |

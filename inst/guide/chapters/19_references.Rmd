@@ -1,5 +1,9 @@
 # References
 
+Carvalho, F., Winker, H., Courtney, D., Kapur, M., Kell, L., Cardinale, M., Schirripa, M., Kitakado, T., Yemane, D.,
+Piner, K.R., Maunder, M.N., Taylor, I., Wetzel, C.R., Doering, K., Johnson, K.F. and Methot, R.D. (2021). A cookbook
+for using model diagnostics in integrated stock assessments. *Fisheries Research* 240, 105959.
+
 Dulvy, N.K., Pacoureau, N., Rigby, C.L., et al. (2021). Overfishing drives over one-third of all sharks and rays
 toward a global extinction crisis. *Current Biology* 31, 4773-4787. https://doi.org/10.1016/j.cub.2021.08.062
 
@@ -29,6 +33,9 @@ Pollom, R.A., Cheok, J., Pacoureau, N., et al. (2024). Overfishing and climate c
 endemic sharks and rays in the southwest Indian Ocean hotspot. *PLoS ONE* 19, e0306813.
 https://doi.org/10.1371/journal.pone.0306813
 
+Rodionov, S.N. (2004). A sequential algorithm for testing climate regime shifts. *Geophysical Research Letters* 31,
+L09204.
+
 Sherley, R.B., Crawford, R.J.M., Dyer, B.M., Kemper, J., Makhado, A.B., Masotla, M., Pichegru, L., Pistorius, P.A.,
 Roux, J.-P., Ryan, P.G., Tom, D., Upfold, L. and Winker, H. (2019). The status and conservation of the Cape Gannet
 *Morus capensis*. *Ostrich* 90, 335-346. https://doi.org/10.2989/00306525.2019.1684396
@@ -45,6 +52,10 @@ https://doi.org/10.1002/ece3.6554
 STECF (2022). Suitability study of the Bayesian state-space model 'JARA' for stock status indicator estimation
 (STECF-Adhoc-22-02). Winker, H., Kupschus, S., Konrad, C., Gras, M. and Mannini, A. (eds). Scientific, Technical and
 Economic Committee for Fisheries, Publications Office of the European Union, Luxembourg.
+
+Szuwalski, C.S., Vert-Pre, K.A., Punt, A.E., Branch, T.A. and Hilborn, R. (2015). Examining common assumptions about
+recruitment: a meta-analysis of recruitment dynamics for worldwide marine fisheries. *Fish and Fisheries* 16,
+633-648.
 
 Thorson, J.T. (2019). Guidance for decisions using the Vector Autoregressive Spatio-Temporal (VAST) package in stock,
 ecosystem, habitat and climate assessments. *Fisheries Research* 210, 143-161.
