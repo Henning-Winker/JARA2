@@ -429,30 +429,36 @@ jrplot_state <- function(fit, projected = TRUE, ...){
 #'
 #' Relative models: the population trend with the q-scaled indices coloured by index (as the B panel of
 #' `JABBA3::jabbaplot3()`). Census and mixed models: the trajectory of each component with its observations, colour-coded
-#' by component, on the absolute scale (credible intervals shown for up to three components).
+#' by component, on the absolute scale, with credible intervals at `cr` (default 90%); the y-axis is set by the data
+#' and the medians, so wide intervals in years without observations do not dominate.
 #' @param fit a [jara2()] fit
 #' @param log log scale
+#' @param cr credibility of the component intervals (census and mixed models)
 #' @param ... unused
 #' @return a ggplot
 #' @export
-jrplot_trjobs <- function(fit, log = FALSE, ...){
+jrplot_trjobs <- function(fit, log = FALSE, cr = 0.9, ...){
   if(fit$model.type == "relative") return(jrplot_poptrj(fit, projection = FALSE, obs = TRUE) +
                                             (if(log) ggplot2::scale_y_log10() else NULL))
-  tr <- fit$trj[fit$trj$name != "total" & fit$trj$estimation == "fit", ]
-  tr$name <- factor(tr$name, fit$components); nk <- length(fit$components)
+  nk <- length(fit$components); n <- fit$n
+  tr <- do.call(rbind, lapply(seq_len(nk), function(k){      # component intervals at credibility cr
+    q <- apply(exp(matrix(fit$draws$XA[, k, seq_len(n)], nrow(fit$draws$XA))), 2, .qs, cr = cr)
+    data.frame(name = fit$components[k], year = fit$yr, mu = q[2, ], lci = q[1, ], uci = q[3, ]) }))
+  tr$name <- factor(tr$name, fit$components)
   f <- fit$fits; lq <- apply(fit$draws$logq, 2, stats::median)
   f$value <- f$obs/exp(lq[match(f$name, fit$indices)])
   f$name <- factor(fit$components[fit$data$comp[match(f$name, fit$indices)]], fit$components)
   cols <- stats::setNames(.cols(nk), fit$components)
   p <- ggplot2::ggplot(tr, ggplot2::aes(.data$year, .data$mu, colour = .data$name, fill = .data$name)) +
-    (if(nk <= 3) ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$lci, ymax = .data$uci), alpha = 0.15, colour = NA)) +
+    ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$lci, ymax = .data$uci), alpha = if(nk <= 3) 0.2 else 0.15, colour = NA) +
     ggplot2::geom_line(linewidth = 0.6) +
     ggplot2::geom_point(data = f, ggplot2::aes(.data$year, .data$value, fill = .data$name), shape = 21, size = 1.4,
                         colour = "grey20", inherit.aes = FALSE) +
     ggplot2::scale_colour_manual(values = cols, name = NULL) + ggplot2::scale_fill_manual(values = cols, name = NULL) +
     .sx() + ggplot2::labs(x = "Year", y = if(log) "Abundance (log scale)" else "Abundance") + .th() +
     ggplot2::theme(legend.position = "right")
-  if(log) p + ggplot2::scale_y_log10() else p + ggplot2::expand_limits(y = 0)
+  ytop <- 1.1*max(c(f$value, tr$mu), na.rm = TRUE)               # axis from the data and medians, not the widest bands
+  if(log) p + ggplot2::scale_y_log10() else p + ggplot2::coord_cartesian(ylim = c(0, ytop))
 }
 
 # census: component trajectories (posterior medians) stacked under the total with its credible interval
@@ -466,7 +472,7 @@ jrplot_trjobs <- function(fit, log = FALSE, ...){
   p <- ggplot2::ggplot() +
     ggplot2::geom_ribbon(data = tt, ggplot2::aes(.data$year, ymin = .data$lci, ymax = .data$uci), fill = "grey45", alpha = 0.4) +
     ggplot2::geom_area(data = co, ggplot2::aes(.data$year, .data$mu, fill = .data$name), colour = "white", linewidth = 0.15,
-                       alpha = 0.85) +
+                       alpha = 0.65) +
     ggplot2::geom_line(data = tt, ggplot2::aes(.data$year, .data$lci), linewidth = 0.3) +
     ggplot2::geom_line(data = tt, ggplot2::aes(.data$year, .data$uci), linewidth = 0.3) +
     ggplot2::geom_line(data = tt, ggplot2::aes(.data$year, .data$mu), linewidth = 0.8) +
