@@ -296,15 +296,16 @@ jrplot_retroiucn <- function(rt, criterion = NULL, ...){
 
 #' JARA2 summary plot with selectable panels
 #'
-#' A grid of panels, as `JABBA3::jabbaplot3()`. `type = "full"` (2 x 3): population trajectory, annual rate of change,
-#' current and projected state relative to the first years / trend with the q-scaled indices (relative models) or the
-#' component trajectories with their observations (census and mixed models), OSA residuals and the IUCN plot.
-#' `type = "simple"` (2 x 2): population trajectory, trend with the observations, state and the IUCN plot.
+#' A grid of panels, as `JABBA3::jabbaplot3()`. `type = "full"` (2 x 3): population trajectory, rate of change over
+#' all years and the last 1-3 GL, current and projected state relative to the first years / trend with the q-scaled
+#' indices (relative models) or the component trajectories with their observations (census and mixed models), OSA
+#' residuals and the IUCN plot. `type = "simple"` (2 x 2): population trajectory (with the q-scaled indices for
+#' relative models), rate of change, state and the IUCN plot.
 #' `plot(fit)` calls `jaraplot2(fit)`.
 #' @param fit a [jara2()] fit
 #' @param type `"full"` (6 panels) or `"simple"` (4 panels); ignored when `panels` is given
 #' @param criterion IUCN criterion of the IUCN panel (`"A2"` or `"A1"`; default the first evaluated)
-#' @param panels panel names, in order: any of `"poptrj"`, `"rate"`, `"state"`, `"trjobs"`, `"residuals"`, `"iucn"`,
+#' @param panels panel names, in order: any of `"poptrj"`, `"poptrj.obs"`, `"rate"`, `"state"`, `"trjobs"`, `"residuals"`, `"iucn"`,
 #'   `"changes"`, `"criteria"`, `"procdev"`, `"jointindex"`, `"components"`, `"fits"`, `"runs"`, `"indices"`, `"rolling"`
 #' @param ncol number of columns
 #' @param base_size font size
@@ -317,8 +318,8 @@ jrplot_retroiucn <- function(rt, criterion = NULL, ...){
 #' @export
 jaraplot2 <- function(fit, type = c("full", "simple"), criterion = NULL, panels = NULL, ncol = NULL, base_size = 9){
   type <- match.arg(type)
-  if(is.null(panels)) panels <- if(type == "full") c("poptrj", "rate", "state", "trjobs", "residuals", "iucn") else
-    c("poptrj", "trjobs", "state", "iucn")
+  if(is.null(panels)) panels <- if(type == "full") c("poptrj", "changes", "state", "trjobs", "residuals", "iucn") else
+    c("poptrj.obs", "changes", "state", "iucn")
   if(is.null(ncol)) ncol <- if(length(panels) <= 4) 2 else 3
   th <- .th(base_size)
   ttl <- function(p, t, legend = "none"){                 # strip title as on the facetted JABBA3 panels
@@ -335,6 +336,7 @@ jaraplot2 <- function(fit, type = c("full", "simple"), criterion = NULL, panels 
     t0 <- if(fit$model.type == "census") "Population" else "Abundance"
     switch(pn,
       poptrj = ttl(jrplot_poptrj(fit, obs = FALSE), t0),
+      poptrj.obs = ttl(jrplot_poptrj(fit, obs = TRUE), t0, if(fit$model.type == "relative") inside else "none"),
       state = ttl(jrplot_state(fit), paste0("State relative to ", if(fit$n >= 3) paste0(fit$yr[1], "-", fit$yr[3]) else fit$yr[1]),
                   ggplot2::theme(legend.position = "bottom", legend.margin = ggplot2::margin(0, 0, 0, 0))),
       trjobs = ttl(jrplot_trjobs(fit), if(fit$model.type == "relative") "Trend and indices" else "Components",
