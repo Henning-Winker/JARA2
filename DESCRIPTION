@@ -1,0 +1,39 @@
+Package: JARA2
+Type: Package
+Title: Bayesian State-Space Population Trend Analysis for Red List Assessments in 'RTMB'
+Version: 2.0.0.9000
+Authors@R: c(
+    person("Henning", "Winker", email = "henning.winker@gmail.com", role = c("aut", "cre")),
+    person("Richard", "Sherley", role = "aut"),
+    person("Nathan", "Pacoureau", role = "aut"))
+Description: The next generation of 'JARA' (Just Another Red-list Assessment).
+    Fits the 'JARA' state-space models (a random walk with drift on log abundance,
+    observed through relative abundance indices or census counts) in 'RTMB', in
+    about a second per fit, with full posteriors through 'tmbstan' (NUTS) as an
+    option. Estimates the change in abundance over three generation lengths and the
+    probabilities of the IUCN Red List categories under criteria A1 to A4, with
+    uncertainty in the generation length carried through. Includes projections,
+    one-step-ahead residuals, retrospective analysis and hindcast cross-validation,
+    'ggplot2' graphics, and a converter for 'JARA' inputs, so existing scripts
+    continue to run.
+License: EUPL (>= 1.2)
+Encoding: UTF-8
+Depends:
+    R (>= 4.1)
+Imports:
+    RTMB,
+    ggplot2,
+    stats,
+    utils
+Suggests:
+    tmbstan,
+    rstan,
+    patchwork,
+    randtests,
+    testthat (>= 3.0.0)
+URL: https://github.com/Henning-Winker/JARA
+BugReports: https://github.com/Henning-Winker/JARA/issues
+LazyData: true
+Roxygen: list(markdown = TRUE)
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.1
