@@ -208,9 +208,13 @@ jrplot_iucn <- function(fit, criterion = NULL, NT = FALSE, labels = c("bands", "
     ggplot2::annotate("label", x = min(max(tb$change, -80), xmax - 20), y = ymax*if(labels == "bands") 0.72 else 0.95,
                       size = 2.8, fill = "white",
                       label = paste0("Change = ", ifelse(tb$change > 0, "+", ""), round(tb$change, 1), "%"))
-  if(labels == "bands") p <- p + ggplot2::geom_text(data = bands[bands$xmax - bands$xmin >= 0.07*(xmax + 100), ],
-                                                    ggplot2::aes(.data$mid, ymax*0.97, label = .data$txt), vjust = 1,
-                                                    size = 2.7, lineheight = 0.85, fontface = "bold", colour = "grey15")
+  if(labels == "bands"){
+    if(all(bands$xmax - bands$xmin >= 0.07*(xmax + 100)))
+      p <- p + ggplot2::geom_text(data = bands, ggplot2::aes(.data$mid, ymax*0.97, label = .data$txt), vjust = 1,
+                                  size = 2.7, lineheight = 0.85, fontface = "bold", colour = "grey15")
+    else p <- p + ggplot2::annotate("label", x = xmax, y = ymax*0.97, hjust = 1.03, vjust = 1, size = 2.6, fill = "white",
+                                    linewidth = 0, label = paste(paste0(cats, " ", round(unlist(tb[cats])), "%"), collapse = "  "))
+  }
   p +
     ggplot2::scale_fill_manual(values = .iucn_cols[cats], labels = lab, name = NULL,
                                guide = if(labels == "bands") "none" else "legend") +
@@ -267,10 +271,17 @@ jrplot_timeblock <- function(fit, ...){
   lab <- paste0(tb$block, " (P(increase) = ", sprintf("%.2f", tb$P.increase), ")")
   l <- do.call(rbind, lapply(seq_len(nrow(tb)), function(b) data.frame(block = lab[b], x = d[, b])))
   l$block <- factor(l$block, lab); cols <- stats::setNames(.cols(nrow(tb)), lab)
+  pk <- do.call(rbind, lapply(seq_len(nrow(tb)), function(b){ den <- stats::density(d[, b], adjust = 1.5)
+    data.frame(block = lab[b], x = den$x[which.max(den$y)], y = max(den$y),
+               txt = paste0(tb$block[b], "\nP(inc) = ", sprintf("%.2f", tb$P.increase[b]))) }))
+  pk$block <- factor(pk$block, lab)
   ggplot2::ggplot(l, ggplot2::aes(.data$x, colour = .data$block, fill = .data$block)) +
     ggplot2::geom_density(alpha = 0.35, adjust = 1.5) + ggplot2::geom_vline(xintercept = 0, linewidth = 0.8) +
+    ggplot2::geom_label(data = pk, ggplot2::aes(.data$x, .data$y, label = .data$txt, colour = .data$block), fill = "white",
+                        vjust = -0.15, size = 2.6, lineheight = 0.85, linewidth = 0.3, show.legend = FALSE) +
+    ggplot2::scale_y_continuous(expand = ggplot2::expansion(c(0, 0.28))) +
     ggplot2::scale_fill_manual(values = cols, name = NULL) + ggplot2::scale_colour_manual(values = cols, name = NULL) +
-    ggplot2::labs(x = "Mean annual rate of change (%)", y = "Density") + .th() + ggplot2::theme(legend.position = "right")
+    ggplot2::labs(x = "Mean annual rate of change (%)", y = "Density") + .th() + ggplot2::theme(legend.position = "none")
 }
 
 #' Rates of change by time block
@@ -347,9 +358,11 @@ jrplot_tbeffect <- function(fit){
     ggplot2::geom_area(fill = "grey70", colour = "black", alpha = 0.6, linewidth = 0.4) +
     ggplot2::geom_vline(xintercept = 0, linetype = 2, colour = "#d50102", linewidth = 0.7) +
     ggplot2::geom_vline(data = ef, ggplot2::aes(xintercept = .data$effect), linewidth = 0.7) +
-    ggplot2::geom_label(data = ef, ggplot2::aes(x = Inf, y = Inf, label = sprintf("Pr(effect > 0) = %.1f%%", 100*.data$P.positive)),
-                        hjust = 1.05, vjust = 1.3, size = 3, fill = "white", linewidth = 0) +
-    ggplot2::facet_wrap(~panel, scales = "free_y", ncol = 1) + ggplot2::scale_y_continuous(expand = c(0, 0)) +
+    ggplot2::geom_label(data = transform(ef, xl = ifelse(effect > 0, -Inf, Inf), hj = ifelse(effect > 0, -0.05, 1.05)),
+                        ggplot2::aes(x = .data$xl, y = Inf, hjust = .data$hj,
+                                     label = sprintf("P(effect > 0)\n= %.1f%%", 100*.data$P.positive)),
+                        vjust = 1.2, size = 2.7, lineheight = 0.85, fill = "white", linewidth = 0) +
+    ggplot2::facet_wrap(~panel, scales = "free_y", ncol = 1) + ggplot2::scale_y_continuous(expand = ggplot2::expansion(c(0, 0.05))) +
     ggplot2::labs(x = "Effect change in the rate of change (%)", y = "Density") + .th()
 }
 
@@ -502,7 +515,7 @@ jaraplot2 <- function(fit, type = c("full", "simple"), criterion = NULL, panels 
       rolling = ttl(jrplot_rolling(fit, crit) + ggplot2::labs(y = "Change (%)"),
                     paste0("Change over ", round(stats::median(.jr2_W(fit)), 1), " years by end year")),
       procdev = ttl(jrplot_procdev(fit), "Process deviation"),
-      timeblock = ttl(jrplot_timeblock(fit) + ggplot2::labs(x = "Mean annual rate of change (%)"), "Rate of change by time block", bottom),
+      timeblock = ttl(jrplot_timeblock(fit) + ggplot2::labs(x = "Mean annual rate of change (%)"), "Rate of change by time block"),
       tbeffect = jrplot_tbeffect(fit) + ggplot2::labs(x = "Effect change (%)") + th,
       priorpost = jrplot_priorpost(fit) + th,
       residuals = ttl(jrplot_residuals(fit), "OSA residuals"),
