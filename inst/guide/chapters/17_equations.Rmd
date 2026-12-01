@@ -64,7 +64,7 @@ jrplot_marss(cmp)
 ```
 
 What JARA2 adds to this core is the observation model with known sampling SEs plus estimated extra variance, census
-and multistock totals, time blocks and covariates, projections capped by a carrying capacity, and the decision layer:
+and multistock totals, time blocks, projections capped by a carrying capacity, and the decision layer:
 the change over 3 GL per draw with uncertainty in generation length, the IUCN window rules and category probabilities.
 
 ## Relation to Conn (2010)

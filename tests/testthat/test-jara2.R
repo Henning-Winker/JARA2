@@ -215,3 +215,12 @@ test_that("logLik/AIC and jr2_aic work and match MARSS", {
   cmp <- jr2_marss(jrdat$StripedMarlin_IO_CPUE$I, GL = 4.2)
   expect_equal(as.numeric(logLik(cmp$jara2)), cmp$logLik[[1]], tolerance = 0.05)
 })
+
+test_that("jrplot_compare plots a list of runs", {
+  s <- jrdat$Yellowspot_skate
+  r <- list(a = jara2(s$I, s$SE, GL = 12, silent = TRUE, ndraws = 200, osa = FALSE),
+            b = jara2(s$I, s$SE, GL = 12, variance.weighting = "equal", silent = TRUE, ndraws = 200, osa = FALSE))
+  expect_s3_class(jrplot_compare(r, type = "trajectory", ci = "ribbon"), "ggplot")
+  expect_s3_class(jrplot_compare(r, type = "change"), "ggplot")
+  expect_s3_class(jrplot_compare(unname(r), type = "both", scale = "mean"), "patchwork")
+})

@@ -22,14 +22,13 @@ cmp <- do.call(rbind, lapply(names(fits_bm), function(n){
 cmp
 ```
 
-The trajectories of the runs together:
+`jrplot_compare()` overlays the runs, told apart by colour and line type so that runs that coincide stay visible:
+the trajectories (projections dotted) and the posteriors of the change on the IUCN bands, with each run's status and
+its probability in the legend:
 
-```{r cmp-plot, fig.height = 4.5}
-library(ggplot2)
-trj <- do.call(rbind, lapply(names(fits_bm), function(n){
-  d <- fits_bm[[n]]$trj; d <- d[d$name == "total" & d$estimation == "fit", ]; d$run <- n; d }))
-ggplot(trj, aes(year, mu, colour = run)) + geom_line(linewidth = 0.8) +
-  labs(x = "Year", y = "Population (relative)", colour = NULL) + JABBA3::theme_jabba3()
+```{r cmp-plot, fig.height = 8, fig.show = "hold"}
+jrplot_compare(fits_bm, type = "both")
+jrplot_compare(fits_bm, type = "trajectory", projection = FALSE)   # data years only
 ```
 
 The default run is Least Concern, close to the VU threshold. One additional observation SD per index
