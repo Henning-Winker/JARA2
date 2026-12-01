@@ -224,3 +224,13 @@ test_that("jrplot_compare plots a list of runs", {
   expect_s3_class(jrplot_compare(r, type = "change"), "ggplot")
   expect_s3_class(jrplot_compare(unname(r), type = "both", scale = "mean"), "patchwork")
 })
+
+test_that("jr2_jointindex reproduces Conn (2010)", {
+  d  <- read.csv(system.file("extdata", "conn_mackerel.csv", package = "JARA2"), check.names = FALSE)
+  cn <- read.csv(system.file("extdata", "conn_mackerel_index.csv", package = "JARA2"))
+  nm <- c("FL.GN1", "FL.GN2", "FL.CN", "FL.HL", "MRFSS", "LB.GN", "LB.HL")
+  I <- d[, c("year", nm)]; se <- d[, c("year", paste0("cv.", nm))]; names(se) <- names(I); se[, -1] <- sqrt(log(1 + se[, -1]^2))
+  ji <- jr2_jointindex(jara2(I, se, GL = 5, fixed.obsE = 0, silent = TRUE, ndraws = 300, osa = FALSE))
+  expect_gt(cor(log(ji$index), log(cn$conn)), 0.98)
+  expect_true(all(ji$index.lci <= ji$index & ji$index <= ji$index.uci))
+})

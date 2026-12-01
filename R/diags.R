@@ -45,24 +45,33 @@ jr2_diags <- function(fit, type = c("osa", "ordinary"), mixing = "less"){
 
 #' Joint index
 #'
-#' As JARA's joint index: for each year the precision-weighted mean of the q-scaled observations
-#' (\eqn{\log I_{it} - \log q_i}, weights 1/observation variance), with its log-scale SE, next to the state-space
-#' trend. Relative models only.
+#' A joint index from a relative model, as in JARA: the state-space trend plus, for each year, the mean residual of
+#' the indices observed in that year (log scale), applied to every posterior draw of the trend, so the joint index
+#' carries the uncertainty of the trend. With `weights = "precision"` (default) the residuals are weighted by
+#' 1/observation variance, which equals the precision-weighted mean of the q-scaled observations and reproduces the
+#' hierarchical index of Conn (2010); `weights = "equal"` gives the unweighted mean residual of JARA 1.x.
+#' Relative models only.
 #' @param fit a [jara2()] fit
-#' @param scale `"mean"` (joint index scaled to a mean of 1) or `"none"`
-#' @return data.frame(year, trend, lci, uci, index, log.se, n)
+#' @param scale `"mean"` (trend and joint index scaled to the mean of the trend) or `"none"`
+#' @param weights `"precision"` or `"equal"` (JARA 1.x)
+#' @return data.frame(year, trend, lci, uci, index, index.lci, index.uci, log.se, n)
+#' @references Conn, P.B. (2010). Hierarchical analysis of multiple noisy abundance indices. Canadian Journal of
+#'   Fisheries and Aquatic Sciences 67: 108-120.
 #' @export
-jr2_jointindex <- function(fit, scale = c("mean", "none")){
-  scale <- match.arg(scale)
+jr2_jointindex <- function(fit, scale = c("mean", "none"), weights = c("precision", "equal")){
+  scale <- match.arg(scale); weights <- match.arg(weights)
   if(fit$model.type != "relative") stop("the joint index is defined for relative models", call. = FALSE)
-  f <- fit$fits; d <- fit$data; long <- d$long
-  lq <- apply(fit$draws$logq, 2, stats::median)
-  z <- log(long$obs) - lq[long$i]; w <- 1/f$obs.err^2
-  ji <- do.call(rbind, lapply(split(seq_along(z), long$year), function(j)
-    data.frame(year = long$year[j[1]], index = exp(sum(w[j]*z[j])/sum(w[j])), log.se = sqrt(1/sum(w[j])), n = length(j))))
-  tr <- fit$trj[fit$trj$name == "total" & fit$trj$estimation == "fit", ]
-  out <- data.frame(year = tr$year, trend = tr$mu, lci = tr$lci, uci = tr$uci)
-  out <- merge(out, ji, all.x = TRUE)
-  if(scale == "mean"){ s <- mean(out$trend); out[, c("trend", "lci", "uci", "index")] <- out[, c("trend", "lci", "uci", "index")]/s }
+  f <- fit$fits; long <- fit$data$long; cr <- fit$settings$credibility
+  res <- log(f$obs) - log(f$hat); w <- if(weights == "precision") 1/f$obs.err^2 else rep(1, nrow(f))
+  yrs <- fit$yr; n <- length(yrs)
+  mres <- rep(NA_real_, n); nobs <- integer(n); lse <- rep(NA_real_, n)
+  for(t in seq_len(n)){ j <- which(f$year == yrs[t]); nobs[t] <- length(j)
+    if(length(j)){ mres[t] <- sum(w[j]*res[j])/sum(w[j]); lse[t] <- sqrt(1/sum(1/f$obs.err[j]^2)) } }
+  L <- fit$draws$logN[, seq_len(n), drop = FALSE]
+  J <- sweep(L, 2, ifelse(is.na(mres), NA, mres), "+")
+  qt <- apply(L, 2, .qs, cr = cr); qj <- apply(J, 2, .qs, cr = cr)
+  out <- data.frame(year = yrs, trend = exp(qt[2, ]), lci = exp(qt[1, ]), uci = exp(qt[3, ]),
+                    index = exp(qj[2, ]), index.lci = exp(qj[1, ]), index.uci = exp(qj[3, ]), log.se = lse, n = nobs)
+  if(scale == "mean"){ s <- mean(out$trend); k <- c("trend", "lci", "uci", "index", "index.lci", "index.uci"); out[, k] <- out[, k]/s }
   out
 }

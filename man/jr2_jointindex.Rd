@@ -4,18 +4,31 @@
 \alias{jr2_jointindex}
 \title{Joint index}
 \usage{
-jr2_jointindex(fit, scale = c("mean", "none"))
+jr2_jointindex(
+  fit,
+  scale = c("mean", "none"),
+  weights = c("precision", "equal")
+)
 }
 \arguments{
 \item{fit}{a \code{\link[=jara2]{jara2()}} fit}
 
-\item{scale}{\code{"mean"} (joint index scaled to a mean of 1) or \code{"none"}}
+\item{scale}{\code{"mean"} (trend and joint index scaled to the mean of the trend) or \code{"none"}}
+
+\item{weights}{\code{"precision"} or \code{"equal"} (JARA 1.x)}
 }
 \value{
-data.frame(year, trend, lci, uci, index, log.se, n)
+data.frame(year, trend, lci, uci, index, index.lci, index.uci, log.se, n)
 }
 \description{
-As JARA's joint index: for each year the precision-weighted mean of the q-scaled observations
-(\eqn{\log I_{it} - \log q_i}, weights 1/observation variance), with its log-scale SE, next to the state-space
-trend. Relative models only.
+A joint index from a relative model, as in JARA: the state-space trend plus, for each year, the mean residual of
+the indices observed in that year (log scale), applied to every posterior draw of the trend, so the joint index
+carries the uncertainty of the trend. With \code{weights = "precision"} (default) the residuals are weighted by
+1/observation variance, which equals the precision-weighted mean of the q-scaled observations and reproduces the
+hierarchical index of Conn (2010); \code{weights = "equal"} gives the unweighted mean residual of JARA 1.x.
+Relative models only.
+}
+\references{
+Conn, P.B. (2010). Hierarchical analysis of multiple noisy abundance indices. Canadian Journal of
+Fisheries and Aquatic Sciences 67: 108-120.
 }
