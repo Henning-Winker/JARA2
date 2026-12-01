@@ -196,7 +196,7 @@ test_that("non-linear covariate forms fit and plot", {
 
 test_that("jr2_marss reproduces MARSS", {
   skip_if_not_installed("MARSS")
-  bm <- jr2_marss(jrdat$StripedMarlin_IO_CPUE$I)
+  bm <- jr2_marss(jrdat$StripedMarlin_IO_CPUE$I, GL = 4.2)
   expect_lt(bm$max.diff[["parameters"]], 1e-3)
   expect_lt(bm$max.diff[["states"]], 1e-3)
   expect_equal(bm$logLik[[1]], bm$logLik[[2]], tolerance = 1e-3)

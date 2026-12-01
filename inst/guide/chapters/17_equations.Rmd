@@ -58,7 +58,7 @@ unequal and $a_1 = 0$. `jr2_marss()` refits a JARA2 analysis in that configurati
 compares parameters, log-likelihood and smoothed states (MARSS must be installed):
 
 ```{r marss, eval = requireNamespace("MARSS", quietly = TRUE), fig.height = 3.5}
-cmp <- jr2_marss(jrdat$StripedMarlin_IO_CPUE$I)
+cmp <- jr2_marss(jrdat$StripedMarlin_IO_CPUE$I, GL = 4.2)
 cmp
 jrplot_marss(cmp)
 ```

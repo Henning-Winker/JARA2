@@ -11,23 +11,27 @@
 #' known SEs, census and multistock totals, time blocks and covariates, and the Red List decision layer.
 #' @param fit a [jara2()] fit of model type `"relative"` with one component (its data are reused), or the data
 #'   `I` as for [jara2()]
+#' @param GL generation length for the Red List output of the JARA2 run (taken from `fit` if it is a fit)
+#' @param ... further arguments to [jara2()] for the JARA2 run (e.g. `GL.cv`, `proj.r`, `ndraws`); arguments that
+#'   define the MARSS configuration are fixed
 #' @param maxit maximum iterations for MARSS
 #' @param silent suppress messages
 #' @return list of class `jr2marss`: `table` (parameter, JARA2, MARSS), `logLik` (MARSS log-likelihood at its own
 #'   estimates and at the JARA2 estimates), `states` (year, JARA2, MARSS smoothed log states, centred), `max.diff`,
-#'   `jara2` (the JARA2 fit in MARSS configuration) and `marss` (the MARSS fit)
+#'   `jara2` (the JARA2 fit in MARSS configuration, a full fit with Red List output: `plot()`, `jrplot_iucn()`, ...)
+#'   and `marss` (the MARSS fit)
 #' @references Holmes, E.E., Ward, E.J. and Wills, K. (2012). MARSS: multivariate autoregressive state-space models
 #'   for analyzing time-series data. The R Journal 4, 11-19. doi:10.32614/RJ-2012-002
 #' @examples
 #' \donttest{
 #' if (requireNamespace("MARSS", quietly = TRUE)) {
-#'   bm <- jr2_marss(jrdat$StripedMarlin_IO_CPUE$I)
+#'   bm <- jr2_marss(jrdat$StripedMarlin_IO_CPUE$I, GL = 4.2)
 #'   bm
 #'   jrplot_marss(bm)
 #' }
 #' }
 #' @export
-jr2_marss <- function(fit, maxit = 5000, silent = TRUE){
+jr2_marss <- function(fit, GL = NULL, ..., maxit = 5000, silent = TRUE){
   if(!requireNamespace("MARSS", quietly = TRUE)) stop("jr2_marss() needs the MARSS package", call. = FALSE)
   I <- if(inherits(fit, "jara2")){
     if(fit$model.type != "relative" || length(fit$components) > 1)
@@ -38,9 +42,9 @@ jr2_marss <- function(fit, maxit = 5000, silent = TRUE){
     out <- out[rowSums(!is.na(out[, -1, drop = FALSE])) > 0, , drop = FALSE]
   } else fit
   flat <- jr2_priors(mu.sd = 100, sigma = c(0.1, 100), tau = c(0.1, 100), q.sd = 100)
-  GL <- if(inherits(fit, "jara2")) fit$GL else 5
+  if(is.null(GL)) GL <- if(inherits(fit, "jara2")) fit$GL else stop("give GL (generation length)", call. = FALSE)
   f <- jara2(I, GL = GL, fixed.obsE = 0, variance.weighting = "model", priors = flat, bias.correct = FALSE,
-             silent = TRUE, ndraws = 200, osa = FALSE)
+             silent = TRUE, osa = FALSE, ...)
   P <- f$pars; nI <- length(f$indices)
   Y <- t(as.matrix(log(I[, f$indices])))
   mod <- list(B = matrix(1), U = matrix("u"), Q = matrix("q"), Z = matrix(1, nI, 1), A = "scaling",

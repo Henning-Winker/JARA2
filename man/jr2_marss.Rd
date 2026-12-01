@@ -5,13 +5,18 @@
 \alias{jrplot_marss}
 \title{Compare the JARA2 core with MARSS}
 \usage{
-jr2_marss(fit, maxit = 5000, silent = TRUE)
+jr2_marss(fit, GL = NULL, ..., maxit = 5000, silent = TRUE)
 
 jrplot_marss(x)
 }
 \arguments{
 \item{fit}{a \code{\link[=jara2]{jara2()}} fit of model type \code{"relative"} with one component (its data are reused), or the data
 \code{I} as for \code{\link[=jara2]{jara2()}}}
+
+\item{GL}{generation length for the Red List output of the JARA2 run (taken from \code{fit} if it is a fit)}
+
+\item{...}{further arguments to \code{\link[=jara2]{jara2()}} for the JARA2 run (e.g. \code{GL.cv}, \code{proj.r}, \code{ndraws}); arguments that
+define the MARSS configuration are fixed}
 
 \item{maxit}{maximum iterations for MARSS}
 
@@ -22,7 +27,8 @@ jrplot_marss(x)
 \value{
 list of class \code{jr2marss}: \code{table} (parameter, JARA2, MARSS), \code{logLik} (MARSS log-likelihood at its own
 estimates and at the JARA2 estimates), \code{states} (year, JARA2, MARSS smoothed log states, centred), \code{max.diff},
-\code{jara2} (the JARA2 fit in MARSS configuration) and \code{marss} (the MARSS fit)
+\code{jara2} (the JARA2 fit in MARSS configuration, a full fit with Red List output: \code{plot()}, \code{jrplot_iucn()}, ...)
+and \code{marss} (the MARSS fit)
 }
 \description{
 Fits the core of a JARA2 model (one latent trend, several relative indices) in the configuration that equals the
@@ -38,7 +44,7 @@ known SEs, census and multistock totals, time blocks and covariates, and the Red
 \examples{
 \donttest{
 if (requireNamespace("MARSS", quietly = TRUE)) {
-  bm <- jr2_marss(jrdat$StripedMarlin_IO_CPUE$I)
+  bm <- jr2_marss(jrdat$StripedMarlin_IO_CPUE$I, GL = 4.2)
   bm
   jrplot_marss(bm)
 }

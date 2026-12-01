@@ -1734,7 +1734,7 @@ years.</p>
 <span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">jara2</span>(skate<span class="sc">$</span>I, skate<span class="sc">$</span>SE, <span class="at">GL =</span> <span class="dv">12</span>, <span class="at">assessment =</span> <span class="st">&quot;Yellowspotted skate&quot;</span>)</span>
 <span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>fit</span>
 <span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="co">#&gt; JARA2 fit: Yellowspotted skate s1 | relative model | 4 series | 1991 - 2019 | GL = 12 </span></span>
-<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="co">#&gt; Engine: rtmb | draws: 2000 | converged: TRUE | run time: 3 s</span></span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="co">#&gt; Engine: rtmb | draws: 2000 | converged: TRUE | run time: 2.3 s</span></span>
 <span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="co">#&gt; </span></span>
 <span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="co">#&gt; Parameters:</span></span>
 <span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="co">#&gt;   parameter    mode  median     lci    uci</span></span>
@@ -2242,7 +2242,7 @@ With <code>engine = &quot;nuts&quot;</code> the draws come from NUTS instead (<a
 <span id="cb15-8"><a href="#cb15-8" tabindex="-1"></a><span class="co">#&gt; 6    q.Sp.NG  0.48205370  0.48337346  0.34550421 0.68309725</span></span>
 <span id="cb15-9"><a href="#cb15-9" tabindex="-1"></a>fit<span class="sc">$</span>runtime</span>
 <span id="cb15-10"><a href="#cb15-10" tabindex="-1"></a><span class="co">#&gt; elapsed </span></span>
-<span id="cb15-11"><a href="#cb15-11" tabindex="-1"></a><span class="co">#&gt;   3.017</span></span></code></pre></div>
+<span id="cb15-11"><a href="#cb15-11" tabindex="-1"></a><span class="co">#&gt;   2.318</span></span></code></pre></div>
 <table>
 <colgroup>
 <col width="50%" />
@@ -3878,7 +3878,7 @@ diagonal and unequal and
 <code>jr2_marss()</code> refits a JARA2 analysis in that configuration,
 fits MARSS to the same data and compares parameters, log-likelihood and
 smoothed states (MARSS must be installed):</p>
-<div class="sourceCode" id="cb61"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb61-1"><a href="#cb61-1" tabindex="-1"></a>cmp <span class="ot">&lt;-</span> <span class="fu">jr2_marss</span>(jrdat<span class="sc">$</span>StripedMarlin_IO_CPUE<span class="sc">$</span>I)</span>
+<div class="sourceCode" id="cb61"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb61-1"><a href="#cb61-1" tabindex="-1"></a>cmp <span class="ot">&lt;-</span> <span class="fu">jr2_marss</span>(jrdat<span class="sc">$</span>StripedMarlin_IO_CPUE<span class="sc">$</span>I, <span class="at">GL =</span> <span class="fl">4.2</span>)</span>
 <span id="cb61-2"><a href="#cb61-2" tabindex="-1"></a>cmp</span>
 <span id="cb61-3"><a href="#cb61-3" tabindex="-1"></a><span class="co">#&gt; JARA2 core vs MARSS (random walk with drift, one observation SD per index)</span></span>
 <span id="cb61-4"><a href="#cb61-4" tabindex="-1"></a><span class="co">#&gt;           parameter    JARA2    MARSS difference</span></span>
