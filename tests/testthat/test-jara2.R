@@ -193,3 +193,12 @@ test_that("non-linear covariate forms fit and plot", {
   expect_s3_class(jrplot_covariates(ff), "ggplot")
   expect_error(jara2(I, GL = 6, covariates = env[, c("year", "yr")], cov.form = "cyclic", silent = TRUE), "cov.period")
 })
+
+test_that("jr2_marss reproduces MARSS", {
+  skip_if_not_installed("MARSS")
+  bm <- jr2_marss(jrdat$StripedMarlin_IO_CPUE$I)
+  expect_lt(bm$max.diff[["parameters"]], 1e-3)
+  expect_lt(bm$max.diff[["states"]], 1e-3)
+  expect_equal(bm$logLik[[1]], bm$logLik[[2]], tolerance = 1e-3)
+  expect_s3_class(jrplot_marss(bm), "ggplot")
+})

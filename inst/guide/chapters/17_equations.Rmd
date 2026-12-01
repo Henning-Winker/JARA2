@@ -48,3 +48,21 @@ series; the proportion above (below) a threshold $h$ is $\frac{1}{K}\sum_k 1[x^*
 $\log pk$) with the states integrated out by the Laplace approximation (RTMB), then $n$ draws from
 $N(\hat\theta, H^{-1})$, where $H$ is the joint precision matrix of the fixed effects and the states at the mode; or
 NUTS draws from the joint posterior.
+
+## Relation to MARSS
+
+The state-space core is standard. With flat priors, no bias correction, no sampling SEs and one observation SD per
+index, the JARA2 model of one trend observed by several relative indices is the univariate random walk with drift
+of MARSS (Holmes et al. 2012): $x_t = x_{t-1} + u + w_t$, $y_{it} = x_t + a_i + v_{it}$ with $R$ diagonal and
+unequal and $a_1 = 0$. `jr2_marss()` refits a JARA2 analysis in that configuration, fits MARSS to the same data and
+compares parameters, log-likelihood and smoothed states (MARSS must be installed):
+
+```{r marss, eval = requireNamespace("MARSS", quietly = TRUE), fig.height = 3.5}
+cmp <- jr2_marss(jrdat$StripedMarlin_IO_CPUE$I)
+cmp
+jrplot_marss(cmp)
+```
+
+What JARA2 adds to this core is the observation model with known sampling SEs plus estimated extra variance, census
+and multistock totals, time blocks and covariates, projections capped by a carrying capacity, and the decision layer:
+the change over 3 GL per draw with uncertainty in generation length, the IUCN window rules and category probabilities.
