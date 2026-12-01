@@ -151,3 +151,14 @@ test_that("jrplot_fits(years = 'all') covers every model year for each index", {
   expect_equal(sum(is.finite(p$data$obs)), sum(is.finite(f$index$obs)))
   expect_s3_class(jrplot_logfits(f, years = "all"), "ggplot")
 })
+
+test_that("proj.r = 'GL3' uses the 3 GL window and equals 'all' for short series", {
+  set.seed(4); yr <- 1951:2020
+  x <- cumsum(c(0, rep(-0.06, 39), rep(0.03, 30))) + rnorm(70, 0, 0.1)
+  d <- data.frame(year = yr, idx = exp(x))
+  f3 <- jara2(d, GL = 5, proj.r = "GL3", silent = TRUE, ndraws = 200)
+  fa <- jara2(d, GL = 5, proj.r = "all", silent = TRUE, ndraws = 200)
+  expect_gt(f3$r.prj$mu, fa$r.prj$mu)
+  s3 <- fit_skate(proj.r = "GL3"); sa <- fit_skate(proj.r = "all")
+  expect_equal(s3$r.prj$mu, sa$r.prj$mu, tolerance = 1e-6)
+})

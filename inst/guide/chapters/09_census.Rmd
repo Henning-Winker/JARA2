@@ -44,6 +44,6 @@ rbind(shared = peng$iucn$table[1, c("change", "lci", "uci", "status")],
 ```
 
 > **Projections of census totals.** Each colony is projected with its own rate of change (`proj.r`). With
-> `proj.r = "all"`, colonies that grew over the whole series keep growing in the projection, so the projected total
+> the default `proj.r = "GL3"`, colonies that grew over the assessment window keep growing in the projection, so the projected total
 > can increase although it declined over the last generations. Interpret projected states of census models with care
 > ([Projections](#projections)).

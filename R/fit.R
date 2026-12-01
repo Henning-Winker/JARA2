@@ -41,8 +41,10 @@
 #' @param pk.prior lognormal prior c(median, log.sd) on the ratio of current (maximum) abundance to K
 #' @param pk.yr years over which the maximum abundance for K is taken (default all years)
 #' @param pk.i census only: median pk per component
-#' @param proj.r rate of change used for projections: `"all"` (mean over all years, JARA default), `"GL1"` (last GL
-#'   years), a number of recent years, or `"mean"` (the estimated mean rate of the last block)
+#' @param proj.r rate of change used for projections: `"GL3"` (mean over the last 3 GL years, i.e. the years of the
+#'   assessment window; default), `"all"` (mean over all years, the JARA 1.x default), `"GL1"` (last GL years), a
+#'   number of recent years, or `"mean"` (the estimated mean rate of the last block). Series shorter than the window
+#'   use all years.
 #' @param proj.yrs number of projection years (default: 3 GL ahead, enough for the projected state and for criteria A3/A4)
 #' @param proj.stoch projections with process error
 #' @param priors [jr2_priors()]
@@ -72,7 +74,7 @@ jara2 <- function(I, se = NULL, model.type = c("relative", "census", "mixed.tren
                   components = NULL, assessment = "Unnamed", scenario = "s1", start.year = NA, end.year = NA,
                   fixed.obsE = NULL, variance.weighting = "equal", sigma.proc.fixed = FALSE,
                   sigma.proc = c("shared", "component"), rho = 0, bias.correct = TRUE, timeblock = NULL,
-                  proj.mod = "theta10", pk.prior = c(0.25, 0.1), pk.yr = NULL, pk.i = NULL, proj.r = "all",
+                  proj.mod = "theta10", pk.prior = c(0.25, 0.1), pk.yr = NULL, pk.i = NULL, proj.r = "GL3",
                   proj.yrs = NULL, proj.stoch = FALSE, priors = jr2_priors(), engine = c("rtmb", "nuts"),
                   ndraws = 2000, nuts = list(), credibility = 0.95, criteria = c("A2", "A1"),
                   min.yrs = 10, max.future = 100, window = c("iucn", "jara"), smooth = c("jara", "none"), osa = TRUE, seed = 1, silent = FALSE){
@@ -116,6 +118,7 @@ jara2 <- function(I, se = NULL, model.type = c("relative", "census", "mixed.tren
   prmode <- 0; pw1 <- 1; pw2 <- n
   if(identical(proj.r, "mean")) prmode <- 1
   else if(identical(proj.r, "all")) pw1 <- 1
+  else if(identical(proj.r, "GL3")) pw1 <- max(1, n - round(3*GL))
   else if(identical(proj.r, "GL1")) pw1 <- max(1, n - round(GL))
   else pw1 <- max(1, n - round(as.numeric(proj.r)))
   if(length(tb)) pw1 <- max(pw1, match(max(tb), yrs))
