@@ -191,7 +191,7 @@ jara2 <- function(I, se = NULL, model.type = c("relative", "census", "mixed.tren
                                         credibility = credibility, criteria = criteria, min.yrs = min.yrs,
                                         max.future = max.future, window = window, smooth = smooth),
                         args = args), class = "jara2")
-  set.seed(seed)
+  .jr2_local_seed(seed)
   pm <- if(engine == "nuts") .jr2_nuts(fit, nuts) else .jr2_mvn(fit, ndraws)
   fit$nuts <- attr(pm, "nuts")
   fit$draws <- .jr2_derive(fit, pm)

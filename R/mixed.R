@@ -70,7 +70,7 @@ jr2_mixed <- function(fit, scale = c("geomean", "mean", "median"), bootstrap = T
       X[, k, out] <- NA
     }
   }
-  set.seed(seed)
+  .jr2_local_seed(seed)
   B <- if(bootstrap) matrix(sample.int(nK, nd*nK, replace = TRUE), nd, nK) else matrix(seq_len(nK), nd, nK, byrow = TRUE)
   agg <- switch(scale, geomean = function(v) exp(mean(log(v), na.rm = TRUE)), mean = function(v) mean(v, na.rm = TRUE),
                 median = function(v) stats::median(v, na.rm = TRUE))
