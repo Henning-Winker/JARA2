@@ -18,7 +18,7 @@ jarainput2jara2 <- function(jarainput, run = TRUE, ...){
   mt <- if(isTRUE(s$mixed.trends)) "mixed.trends" else s$model.type
   vw <- s$variance.weighting
   tb <- if(isFALSE(s$timeblock) || is.null(s$timeblock)) NULL else s$timeblock
-  args <- list(I = d$I, se = if(isTRUE(s$SE.I)) d$se else NULL, model.type = mt, GL = s$GL,
+  args <- list(I = d$I, se = if(isTRUE(s$SE.I)) d$se else NULL, model.type = mt, GL = s$GL, defaults = "jara",
                assessment = s$assessment, scenario = s$scenario, fixed.obsE = s$fixed.obsE,
                variance.weighting = vw, sigma.proc.fixed = s$sigma.proc.fixed, timeblock = tb,
                proj.mod = s$proj.mod, pk.prior = s$pk.prior, proj.r = s$proj.r, proj.stoch = s$proj.stoch)

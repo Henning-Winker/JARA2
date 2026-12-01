@@ -138,7 +138,7 @@ test_that("jrplot_priorpost returns a ggplot with the PPMR/PPVR table", {
   p <- jrplot_priorpost(f)
   expect_s3_class(p, "ggplot")
   tb <- attr(p, "table")
-  expect_true(all(c("sigma.proc", "tau") %in% tb[[1]]))
+  expect_true("sigma.proc" %in% tb[[1]] && any(grepl("^tau", tb[[1]])))
   expect_true(all(is.finite(unlist(tb[sapply(tb, is.numeric)]))))
 })
 
@@ -201,4 +201,17 @@ test_that("jr2_marss reproduces MARSS", {
   expect_lt(bm$max.diff[["states"]], 1e-3)
   expect_equal(bm$logLik[[1]], bm$logLik[[2]], tolerance = 1e-3)
   expect_s3_class(jrplot_marss(bm), "ggplot")
+})
+
+test_that("logLik/AIC and jr2_aic work and match MARSS", {
+  bm <- jrdat$Bluemarlin_Atl_CPUE
+  r <- list(equal = jara2(bm$I, bm$SE, GL = 7.3, variance.weighting = "equal", silent = TRUE, ndraws = 200, osa = FALSE),
+            model = jara2(bm$I, bm$SE, GL = 7.3, silent = TRUE, ndraws = 200, osa = FALSE))
+  a <- jr2_aic(r)
+  expect_equal(nrow(a), 2); expect_equal(sum(a$weight), 1)
+  expect_true(is.finite(AIC(r$model)))
+  expect_error(jr2_aic(r$model, jara2(bm$I, GL = 7.3, silent = TRUE, ndraws = 100, osa = FALSE)), "not comparable")
+  skip_if_not_installed("MARSS")
+  cmp <- jr2_marss(jrdat$StripedMarlin_IO_CPUE$I, GL = 4.2)
+  expect_equal(as.numeric(logLik(cmp$jara2)), cmp$logLik[[1]], tolerance = 0.05)
 })

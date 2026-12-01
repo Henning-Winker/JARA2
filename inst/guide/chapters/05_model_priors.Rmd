@@ -9,13 +9,17 @@ $\mu$, the SDs and the catchabilities are parameters (fixed effects); the states
 
 | `variance.weighting` | Additional observation SD $\tau$ |
 |---|---|
-| `"equal"` (default) | one $\tau$ for all indices |
-| `"model"` | one $\tau$ per index |
+| `"model"` (default, as JABBA3 and MARSS) | one $\tau$ per index |
+| `"equal"` (JARA 1.x default) | one $\tau$ for all indices |
 | `"fixed"` | none: input SEs and `fixed.obsE` only |
 | integer vector, e.g. `c(1, 1, 2)` | one $\tau$ per group of indices |
 
 The total observation variance is $se^2 + fixed.obsE^2 + \tau^2$. How the indices are weighted can change the
-result more than anything else ([Comparing runs](#comparing-runs)).
+result more than anything else ([Comparing runs](#comparing-runs)). One $\tau$ per index usually gives adequate
+posterior predictive checks where a shared $\tau$ does not; but with short or very smooth indices it can let one
+index dominate the trend, so compare the weightings with `jr2_aic()` and report both if the status differs.
+`defaults = "jara"` restores the JARA 1.x defaults (`"equal"`, `fixed.obsE` 0.15/0.01, `proj.r = "all"`,
+`window = "jara"`).
 
 ## Process error
 

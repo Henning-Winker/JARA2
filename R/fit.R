@@ -28,9 +28,14 @@
 #' @param components census only: component of each index (see [jr2_data()])
 #' @param assessment,scenario labels
 #' @param start.year,end.year optional subset of years
-#' @param fixed.obsE fixed observation SD added to all indices (default as JARA: 0.15 without `se`, 0.01 with `se`)
-#' @param variance.weighting `"equal"` (one additional observation SD for all indices), `"model"` (one per index),
-#'   `"fixed"` (none: input SEs and `fixed.obsE` only), or an integer vector assigning indices to variance sets
+#' @param fixed.obsE fixed observation SD added to all indices (default as JABBA3: 0.1 without `se`, a floor of 0.001
+#'   with `se`; JARA 1.x: 0.15 and 0.01, see `defaults`)
+#' @param variance.weighting `"model"` (one additional observation SD per index; default, as JABBA3 and MARSS),
+#'   `"equal"` (one for all indices; the JARA 1.x default), `"fixed"` (none: input SEs and `fixed.obsE` only), or an
+#'   integer vector assigning indices to variance sets (as `sets.var` in JABBA3), e.g. `c(1, 1, 2)`
+#' @param defaults `"jara2"`, or `"jara"` to use the JARA 1.x defaults for the arguments not given explicitly
+#'   (`variance.weighting = "equal"`, `fixed.obsE` 0.15 without and 0.01 with `se`, `proj.r = "all"`,
+#'   `window = "jara"`), to reproduce earlier JARA runs
 #' @param sigma.proc.fixed `FALSE` (estimate the process SD) or a value to fix it at
 #' @param sigma.proc `"shared"` process SD across components (JARA) or one per `"component"`
 #' @param rho AR(1) coefficient of the process deviations: 0 (JARA), a fixed value, or `"est"`
@@ -86,12 +91,18 @@
 #' @export
 jara2 <- function(I, se = NULL, model.type = c("relative", "census", "mixed.trends"), GL = NULL, GL.cv = 0,
                   components = NULL, assessment = "Unnamed", scenario = "s1", start.year = NA, end.year = NA,
-                  fixed.obsE = NULL, variance.weighting = "equal", sigma.proc.fixed = FALSE,
+                  fixed.obsE = NULL, variance.weighting = "model", defaults = c("jara2", "jara"), sigma.proc.fixed = FALSE,
                   sigma.proc = c("shared", "component"), rho = 0, bias.correct = TRUE, timeblock = NULL,
                   covariates = NULL, cov.lag = 0, cov.form = "linear", cov.period = NULL, proj.mod = "theta10", pk.prior = c(0.25, 0.1), pk.yr = NULL, pk.i = NULL, proj.r = "GL3",
                   proj.yrs = NULL, proj.stoch = FALSE, priors = jr2_priors(), engine = c("rtmb", "nuts"),
                   ndraws = 2000, nuts = list(), credibility = 0.95, criteria = c("A2", "A1"),
                   min.yrs = 10, max.future = 100, window = c("iucn", "jara"), smooth = c("jara", "none"), osa = TRUE, seed = 1, silent = FALSE){
+  defaults <- match.arg(defaults)
+  if(defaults == "jara"){
+    if(missing(variance.weighting)) variance.weighting <- "equal"
+    if(missing(proj.r)) proj.r <- "all"
+    if(missing(window)) window <- "jara"
+  }
   args <- mget(names(formals(sys.function())), envir = environment())
   if(is.list(I) && !is.data.frame(I) && !is.null(I$jagsdata) && !is.null(I$data$I)){   # JARA build_jara() input
     given <- setdiff(names(match.call())[-1], "I")
@@ -107,7 +118,7 @@ jara2 <- function(I, se = NULL, model.type = c("relative", "census", "mixed.tren
     warning("GL not specified; using floor((n.years - 3)/3) = ", GL, call. = FALSE)
     if(GL < 1) stop("too few years for the default GL", call. = FALSE)
   }
-  if(is.null(fixed.obsE)) fixed.obsE <- if(d$SE.I) 0.01 else 0.15
+  if(is.null(fixed.obsE)) fixed.obsE <- if(defaults == "jara") { if(d$SE.I) 0.01 else 0.15 } else { if(d$SE.I) 0.001 else 0.1 }
   long <- d$long
   # variance sets
   if(is.numeric(variance.weighting)){
