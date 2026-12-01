@@ -10,7 +10,8 @@ jrplot_compare(
   criterion = NULL,
   ci = c("none", "ribbon"),
   scale = c("none", "mean"),
-  projection = TRUE
+  projection = TRUE,
+  colours = NULL
 )
 }
 \arguments{
@@ -25,7 +26,10 @@ jrplot_compare(
 \item{scale}{\code{"none"} or \code{"mean"} (each trajectory divided by its mean over the data years, for runs with
 different scaling)}
 
-\item{projection}{show the projected years in the trajectories}
+\item{projection}{show the projected years in the trajectories (\code{FALSE}: data years only)}
+
+\item{colours}{optional colours (named by run, or recycled); default the JABBA3 palette as in
+\code{JABBA3::jbplot_ensemble()}}
 }
 \value{
 a ggplot object (patchwork for \code{"both"})

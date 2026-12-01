@@ -26,8 +26,9 @@ cmp
 the trajectories (projections dotted) and the posteriors of the change on the IUCN bands, with each run's status and
 its probability in the legend:
 
-```{r cmp-plot, fig.height = 8}
+```{r cmp-plot, fig.height = 8, fig.show = "hold"}
 jrplot_compare(fits_bm, type = "both")
+jrplot_compare(fits_bm, type = "trajectory", projection = FALSE)   # data years only
 ```
 
 The default run is Least Concern, close to the VU threshold. One additional observation SD per index
