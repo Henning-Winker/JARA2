@@ -18,9 +18,9 @@
 \usage{
 jrplot_trjfit(fit, ...)
 
-jrplot_fits(fit, log = FALSE, ...)
+jrplot_fits(fit, log = FALSE, years = c("observed", "all"), ...)
 
-jrplot_logfits(fit, ...)
+jrplot_logfits(fit, years = c("observed", "all"), ...)
 
 jrplot_residuals(fit, type = c("osa", "ordinary"), ...)
 
@@ -46,6 +46,10 @@ jr_noise(fit, ...)
 \item{...}{passed to the JABBA3 function}
 
 \item{log}{plot on log scale}
+
+\item{years}{\code{jrplot_fits()}, \code{jrplot_logfits()}: \code{"observed"} (default; years with observations) or \code{"all"}
+(the expected index with credible and predictive intervals in every model year, also before the first and after
+the last observation of an index)}
 
 \item{type}{residual type: \code{"osa"} (default) or \code{"ordinary"} (JARA's log residuals)}
 }
@@ -73,5 +77,6 @@ so JARA2 and JABBA3 graphics are the same. Names follow JARA 1.x:
 data(jrdat)
 fit <- jara2(jrdat$Yellowspot_skate$I, jrdat$Yellowspot_skate$SE, GL = 12, silent = TRUE)
 jrplot_fits(fit)
+jrplot_fits(fit, years = "all")
 jrplot_runstest(fit)
 }

@@ -74,6 +74,9 @@ jr2_as_jb3trend <- function(fit){
 #' @param fit a [jara2()] fit
 #' @param type residual type: `"osa"` (default) or `"ordinary"` (JARA's log residuals)
 #' @param log plot on log scale
+#' @param years `jrplot_fits()`, `jrplot_logfits()`: `"observed"` (default; years with observations) or `"all"`
+#'   (the expected index with credible and predictive intervals in every model year, also before the first and after
+#'   the last observation of an index)
 #' @param ... passed to the JABBA3 function
 #' @return a ggplot (tables for `jr_qtable()`, `jr_noise()`)
 #' @name jrplots_jb3
@@ -81,6 +84,7 @@ jr2_as_jb3trend <- function(fit){
 #' data(jrdat)
 #' fit <- jara2(jrdat$Yellowspot_skate$I, jrdat$Yellowspot_skate$SE, GL = 12, silent = TRUE)
 #' jrplot_fits(fit)
+#' jrplot_fits(fit, years = "all")
 #' jrplot_runstest(fit)
 NULL
 
@@ -92,10 +96,33 @@ jrplot_trjfit <- function(fit, ...){
 }
 #' @rdname jrplots_jb3
 #' @export
-jrplot_fits <- function(fit, log = FALSE, ...) JABBA3::jbplot_fits(.jb3(fit), log = log, ...)
+jrplot_fits <- function(fit, log = FALSE, years = c("observed", "all"), ...){
+  years <- match.arg(years); tr <- .jb3(fit)
+  if(years == "all" && inherits(fit, "jara2")) tr$index <- .jr2_index_all(fit)
+  JABBA3::jbplot_fits(tr, log = log, ...)
+}
+
+# expected index in every model year for each index, with credible and predictive intervals; observations where present
+.jr2_index_all <- function(fit){
+  dr <- fit$draws; d <- fit$dat; cr <- fit$settings$credibility; n <- fit$n; yrs <- fit$yr; obs <- fit$index
+  a <- (1 - cr)/2
+  do.call(rbind, lapply(seq_along(fit$indices), function(i){
+    nm <- fit$indices[i]
+    L <- matrix(dr$XA[, d$comp[i], seq_len(n)], nrow(dr$XA)) + dr$logq[, i]
+    oi <- obs[obs$index == nm, ]
+    s <- stats::median(oi$sd, na.rm = TRUE)                     # typical total observation SD of this index
+    P <- L + matrix(stats::rnorm(length(L), 0, s), nrow(L))
+    q <- apply(L, 2, stats::quantile, c(a, 0.5, 1 - a)); pp <- apply(P, 2, stats::quantile, c(a, 1 - a))
+    out <- data.frame(index = nm, year = yrs, obs = NA_real_, hat = exp(q[2, ]), lci = exp(q[1, ]), uci = exp(q[3, ]),
+                      sd = s, ppd_lci = exp(pp[1, ]), ppd_uci = exp(pp[2, ]), residual = NA_real_, std.residual = NA_real_,
+                      osa = NA_real_, se = NA_real_)
+    m <- match(oi$year, out$year); out[m, names(oi)] <- oi
+    out
+  }))
+}
 #' @rdname jrplots_jb3
 #' @export
-jrplot_logfits <- function(fit, ...) JABBA3::jbplot_fits(.jb3(fit), log = TRUE, ...)
+jrplot_logfits <- function(fit, years = c("observed", "all"), ...) jrplot_fits(fit, log = TRUE, years = years, ...)
 #' @rdname jrplots_jb3
 #' @export
 jrplot_residuals <- function(fit, type = c("osa", "ordinary"), ...) JABBA3::jbplot_residuals(.jb3(fit), type = match.arg(type))

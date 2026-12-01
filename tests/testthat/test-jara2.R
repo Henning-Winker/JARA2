@@ -141,3 +141,13 @@ test_that("jrplot_priorpost returns a ggplot with the PPMR/PPVR table", {
   expect_true(all(c("sigma.proc", "tau") %in% tb[[1]]))
   expect_true(all(is.finite(unlist(tb[sapply(tb, is.numeric)]))))
 })
+
+test_that("jrplot_fits(years = 'all') covers every model year for each index", {
+  s <- jrdat$Yellowspot_skate
+  f <- jara2(s$I, s$SE, GL = 12, ndraws = 300, osa = FALSE, silent = TRUE)
+  p <- jrplot_fits(f, years = "all")
+  r <- tapply(p$data$year, p$data$index, range)
+  expect_true(all(vapply(r, function(x) x[1] == min(f$yr) && x[2] == max(f$yr), TRUE)))
+  expect_equal(sum(is.finite(p$data$obs)), sum(is.finite(f$index$obs)))
+  expect_s3_class(jrplot_logfits(f, years = "all"), "ggplot")
+})
