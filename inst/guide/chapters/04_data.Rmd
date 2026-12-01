@@ -54,8 +54,9 @@ column as in JARA; set it with `anchor = "name"`. In a census model several seri
 
 - Zeros are replaced by 0.1 times the series mean, as in JARA (`zeros = "na"` treats them as missing). Check the
   residuals of such years.
-- Without `se`, all observations have the same weight: `fixed.obsE` (default 0.15) plus the estimated additional
-  observation SD. With `se`, `fixed.obsE` defaults to 0.01.
+- Without `se`, all observations of an index have the same weight: `fixed.obsE` (default 0.1, as JABBA3) plus the
+  estimated additional observation SD. With `se`, `fixed.obsE` is a floor of 0.001 (JARA 1.x: 0.15 and 0.01;
+  `defaults = "jara"`).
 - Years before the first observation are dropped; years without observations inside the series are interpolated by
   the state-space model.
 

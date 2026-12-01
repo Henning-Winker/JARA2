@@ -16,7 +16,8 @@ jara2(
   start.year = NA,
   end.year = NA,
   fixed.obsE = NULL,
-  variance.weighting = "equal",
+  variance.weighting = "model",
+  defaults = c("jara2", "jara"),
   sigma.proc.fixed = FALSE,
   sigma.proc = c("shared", "component"),
   rho = 0,
@@ -66,10 +67,16 @@ jara2(
 
 \item{start.year, end.year}{optional subset of years}
 
-\item{fixed.obsE}{fixed observation SD added to all indices (default as JARA: 0.15 without \code{se}, 0.01 with \code{se})}
+\item{fixed.obsE}{fixed observation SD added to all indices (default as JABBA3: 0.1 without \code{se}, a floor of 0.001
+with \code{se}; JARA 1.x: 0.15 and 0.01, see \code{defaults})}
 
-\item{variance.weighting}{\code{"equal"} (one additional observation SD for all indices), \code{"model"} (one per index),
-\code{"fixed"} (none: input SEs and \code{fixed.obsE} only), or an integer vector assigning indices to variance sets}
+\item{variance.weighting}{\code{"model"} (one additional observation SD per index; default, as JABBA3 and MARSS),
+\code{"equal"} (one for all indices; the JARA 1.x default), \code{"fixed"} (none: input SEs and \code{fixed.obsE} only), or an
+integer vector assigning indices to variance sets (as \code{sets.var} in JABBA3), e.g. \code{c(1, 1, 2)}}
+
+\item{defaults}{\code{"jara2"}, or \code{"jara"} to use the JARA 1.x defaults for the arguments not given explicitly
+(\code{variance.weighting = "equal"}, \code{fixed.obsE} 0.15 without and 0.01 with \code{se}, \code{proj.r = "all"},
+\code{window = "jara"}), to reproduce earlier JARA runs}
 
 \item{sigma.proc.fixed}{\code{FALSE} (estimate the process SD) or a value to fix it at}
 
