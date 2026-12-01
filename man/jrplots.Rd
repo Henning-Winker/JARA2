@@ -26,7 +26,13 @@ jrplot_changes(fit, ...)
 
 jrplot_procdev(fit, ...)
 
-jrplot_iucn(fit, criterion = NULL, NT = FALSE, ...)
+jrplot_iucn(
+  fit,
+  criterion = NULL,
+  NT = FALSE,
+  labels = c("bands", "legend"),
+  ...
+)
 
 jrplot_criteria(fit, NT = FALSE, ...)
 
@@ -52,6 +58,8 @@ jrplot_timeblock(fit, ...)
 \item{criterion}{IUCN criterion}
 
 \item{NT}{show the Near Threatened band}
+
+\item{labels}{\code{jrplot_iucn()}: \code{"bands"} (default; category and probability written on each band) or \code{"legend"}}
 }
 \value{
 a ggplot

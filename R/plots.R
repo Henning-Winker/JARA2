@@ -48,6 +48,7 @@
 #' @param overlay `jrplot_components`: all components in one panel (log scale) instead of one panel each
 #' @param criterion IUCN criterion
 #' @param NT show the Near Threatened band
+#' @param labels `jrplot_iucn()`: `"bands"` (default; category and probability written on each band) or `"legend"`
 #' @param ... unused
 #' @return a ggplot
 #' @name jrplots
@@ -160,7 +161,7 @@ jrplot_rate <- function(fit, ...){
 #' @export
 jrplot_changes <- function(fit, ...){
   r <- fit$rates
-  lab <- c(r.All.yrs = "All years", r.1GL = "Last 1 GL", r.2GL = "Last 2 GL", r.3GL = "Last 3 GL")
+  lab <- c(r.All.yrs = "All years", r.1GL = "1 GL", r.2GL = "2 GL", r.3GL = "3 GL")
   l <- do.call(rbind, lapply(names(r), function(nm) data.frame(window = lab[[nm]], x = 100*(exp(r[[nm]]) - 1))))
   l$window <- factor(l$window, lab[names(r)]); cols <- stats::setNames(.cols(nlevels(l$window)), levels(l$window))
   ggplot2::ggplot(l, ggplot2::aes(.data$x, colour = .data$window, fill = .data$window)) +
@@ -184,7 +185,8 @@ jrplot_procdev <- function(fit, ...){
 
 #' @rdname jrplots
 #' @export
-jrplot_iucn <- function(fit, criterion = NULL, NT = FALSE, ...){
+jrplot_iucn <- function(fit, criterion = NULL, NT = FALSE, labels = c("bands", "legend"), ...){
+  labels <- match.arg(labels)
   iu <- if(NT && !isTRUE(fit$iucn$NT)) jr2_iucn(fit, names(fit$iucn$change), NT = TRUE) else fit$iucn
   if(is.null(criterion)) criterion <- names(iu$change)[1]
   x <- iu$change[[criterion]]; x <- x[is.finite(x)]
@@ -196,13 +198,22 @@ jrplot_iucn <- function(fit, criterion = NULL, NT = FALSE, ...){
   cats <- c(names(th), "LC")
   bands <- data.frame(cat = factor(cats, cats), xmin = c(-100, th), xmax = c(th, xmax))
   lab <- paste0(cats, " (", round(unlist(tb[cats])), "%)")
-  ggplot2::ggplot() +
+  ymax <- if(labels == "bands") max(dd$y)*1.3 else ymax                 # headroom for the band labels
+  bands$mid <- (bands$xmin + bands$xmax)/2
+  bands$txt <- paste0(cats, "\n", round(unlist(tb[cats])), "%")
+  p <- ggplot2::ggplot() +
     ggplot2::geom_rect(data = bands, ggplot2::aes(xmin = .data$xmin, xmax = .data$xmax, ymin = 0, ymax = ymax, fill = .data$cat), alpha = 0.85) +
     ggplot2::geom_area(data = dd, ggplot2::aes(.data$x, .data$y), fill = "grey45", colour = "black", alpha = 0.6, linewidth = 0.4) +
     ggplot2::geom_vline(xintercept = tb$change, linetype = 2) +
-    ggplot2::annotate("label", x = min(max(tb$change, -80), xmax - 20), y = ymax*0.95, size = 2.8, fill = "white",
-                      label = paste0("Change = ", ifelse(tb$change > 0, "+", ""), round(tb$change, 1), "%")) +
-    ggplot2::scale_fill_manual(values = .iucn_cols[cats], labels = lab, name = NULL) +
+    ggplot2::annotate("label", x = min(max(tb$change, -80), xmax - 20), y = ymax*if(labels == "bands") 0.72 else 0.95,
+                      size = 2.8, fill = "white",
+                      label = paste0("Change = ", ifelse(tb$change > 0, "+", ""), round(tb$change, 1), "%"))
+  if(labels == "bands") p <- p + ggplot2::geom_text(data = bands[bands$xmax - bands$xmin >= 0.07*(xmax + 100), ],
+                                                    ggplot2::aes(.data$mid, ymax*0.97, label = .data$txt), vjust = 1,
+                                                    size = 2.7, lineheight = 0.85, fontface = "bold", colour = "grey15")
+  p +
+    ggplot2::scale_fill_manual(values = .iucn_cols[cats], labels = lab, name = NULL,
+                               guide = if(labels == "bands") "none" else "legend") +
     ggplot2::scale_x_continuous(expand = c(0, 0)) + ggplot2::scale_y_continuous(expand = c(0, 0)) +
     ggplot2::labs(x = paste0("Change (%), ", criterion, ": ", round(tb$start), "-", round(tb$end)), y = "Density") +
     .th() + ggplot2::theme(legend.position = "right", panel.grid.major = ggplot2::element_blank())
@@ -461,6 +472,12 @@ jaraplot2 <- function(fit, type = c("full", "simple"), criterion = NULL, panels 
     if(inherits(legend, "theme")) p + legend else p + ggplot2::theme(legend.position = legend)
   }
   inside <- .inside()
+  bottom <- ggplot2::theme(legend.position = "bottom", legend.direction = "horizontal", legend.title = ggplot2::element_blank(),
+                           legend.text = ggplot2::element_text(size = 0.8*base_size),
+                           legend.key.size = ggplot2::unit(0.3, "cm"), legend.margin = ggplot2::margin(0, 0, 0, 0),
+                           legend.box.margin = ggplot2::margin(-6, 0, 0, 0), legend.spacing.x = ggplot2::unit(2, "pt"))
+  rows <- function(k) ggplot2::guides(colour = ggplot2::guide_legend(nrow = ceiling(k/4)),
+                                      fill = ggplot2::guide_legend(nrow = ceiling(k/4)))
   crit <- if(is.null(criterion)) names(fit$iucn$change)[1] else criterion
   if(!crit %in% names(fit$iucn$change)) fit$iucn <- jr2_iucn(fit, unique(c(names(fit$iucn$change), crit)))
   ci <- fit$iucn$table[fit$iucn$table$criterion == crit, ]
@@ -468,23 +485,24 @@ jaraplot2 <- function(fit, type = c("full", "simple"), criterion = NULL, panels 
     t0 <- if(fit$model.type == "census") "Population" else "Abundance"
     switch(pn,
       poptrj = ttl(jrplot_poptrj(fit, obs = FALSE), t0),
-      poptrj.obs = ttl(jrplot_poptrj(fit, obs = TRUE, stacked = TRUE), t0,
-                       if(fit$model.type == "relative") inside else
+      poptrj.obs = ttl(jrplot_poptrj(fit, obs = TRUE, stacked = TRUE) + (if(fit$model.type == "relative") rows(length(fit$indices))), t0,
+                       if(fit$model.type == "relative") bottom else
                          ggplot2::theme(legend.position = "right", legend.text = ggplot2::element_text(size = 6),
                                         legend.key.size = ggplot2::unit(0.25, "cm"))),
       state = ttl(jrplot_state(fit), paste0("State relative to ", if(fit$n >= 3) paste0(fit$yr[1], "-", fit$yr[3]) else fit$yr[1]),
-                  ggplot2::theme(legend.position = "bottom", legend.margin = ggplot2::margin(0, 0, 0, 0))),
-      trjobs = ttl(jrplot_trjobs(fit), if(fit$model.type == "relative") "Trend and indices" else "Components",
-                   if(length(fit$indices) <= 8 || fit$model.type == "relative") .inside() else "none"),
+                  bottom),
+      trjobs = ttl(jrplot_trjobs(fit) + rows(if(fit$model.type == "relative") length(fit$indices) else length(fit$components)),
+                   if(fit$model.type == "relative") "Trend and indices" else "Components",
+                   if(fit$model.type == "relative") bottom else "none"),     # census: the Population legend identifies the colours
       rate = ttl(jrplot_rate(fit), "Annual rate of change (%)"),
-      changes = ttl(jrplot_changes(fit) + ggplot2::labs(x = "Mean annual rate of change (%)"), "Rate of change", inside),
-      iucn = ttl(jrplot_iucn(fit, crit) + ggplot2::labs(x = "Change (%)"), paste0("IUCN ", crit, ": ",
-             round(ci$start), "-", round(ci$end)), inside),
+      changes = ttl(jrplot_changes(fit) + ggplot2::labs(x = "Mean annual rate of change (%)"), "Rate of change", bottom),
+      iucn = ttl(jrplot_iucn(fit, crit, labels = "bands") + ggplot2::labs(x = "Change (%)"), paste0("IUCN ", crit, ": ",
+             round(ci$start), "-", round(ci$end))),
       criteria = ttl(jrplot_criteria(fit), "IUCN criterion A"),
       rolling = ttl(jrplot_rolling(fit, crit) + ggplot2::labs(y = "Change (%)"),
                     paste0("Change over ", round(stats::median(.jr2_W(fit)), 1), " years by end year")),
       procdev = ttl(jrplot_procdev(fit), "Process deviation"),
-      timeblock = ttl(jrplot_timeblock(fit) + ggplot2::labs(x = "Mean annual rate of change (%)"), "Rate of change by time block", inside),
+      timeblock = ttl(jrplot_timeblock(fit) + ggplot2::labs(x = "Mean annual rate of change (%)"), "Rate of change by time block", bottom),
       tbeffect = jrplot_tbeffect(fit) + ggplot2::labs(x = "Effect change (%)") + th,
       priorpost = jrplot_priorpost(fit) + th,
       residuals = ttl(jrplot_residuals(fit), "OSA residuals"),
@@ -492,7 +510,7 @@ jaraplot2 <- function(fit, type = c("full", "simple"), criterion = NULL, panels 
       components = ttl(jrplot_components(fit, overlay = TRUE), "Components", if(length(fit$components) <= 6) .inside() else "none"),
       fits = jrplot_fits(fit) + ggplot2::labs(x = NULL) + th,
       runs = jrplot_runstest(fit) + ggplot2::labs(x = NULL) + th,
-      indices = ttl(jrplot_indices(fit), "Indices", inside),
+      indices = ttl(jrplot_indices(fit) + rows(length(fit$indices)), "Indices", bottom),
       stop("unknown panel: ", pn, call. = FALSE))
   }
   pl <- stats::setNames(lapply(panels, one), panels)
@@ -537,8 +555,8 @@ jrplot_state <- function(fit, projected = TRUE, ...){
   st <- jr2_state(fit, ...)
   S <- st$draws; k <- if(projected) 1:2 else 1
   xmax <- max(1.3, stats::quantile(S[, k], 0.99))
-  lab <- c(sprintf("Current %d: %.2f", st$state$year[1], st$state$median[1]),
-           sprintf("Projected %d: %.2f", st$state$year[2], st$state$median[2]))
+  lab <- c(sprintf("%d: %.2f", st$state$year[1], st$state$median[1]),
+           sprintf("%d (projected): %.2f", st$state$year[2], st$state$median[2]))
   d <- do.call(rbind, lapply(k, function(j){ den <- stats::density(S[, j], adjust = 2, from = 0, to = xmax)
     data.frame(state = lab[j], x = den$x, y = den$y) }))
   d$state <- factor(d$state, lab[k])
@@ -549,8 +567,8 @@ jrplot_state <- function(fit, projected = TRUE, ...){
     ggplot2::geom_vline(data = data.frame(state = factor(lab[k], lab[k]), m = st$state$median[k]),
                         ggplot2::aes(xintercept = .data$m, colour = .data$state), linewidth = 0.7) +
     ggplot2::geom_vline(xintercept = 1, linetype = 2) +
-    ggplot2::annotate("label", x = 1, y = Inf, label = paste("Reference", ref), vjust = 1.3, size = 2.6, fill = "white",
-                      linewidth = 0) +
+    ggplot2::annotate("label", x = 1, y = Inf, label = paste("Reference", ref), vjust = 1.3, hjust = 1.05, size = 2.6,
+                      fill = "white", linewidth = 0) +
     ggplot2::scale_fill_manual(values = cols, name = NULL) + ggplot2::scale_colour_manual(values = cols, name = NULL) +
     ggplot2::scale_x_continuous(limits = c(0, xmax), expand = c(0, 0)) +
     ggplot2::labs(x = "State relative to reference", y = "Density") + .th() + ggplot2::theme(legend.position = "bottom")
