@@ -37,6 +37,20 @@
 #' @param bias.correct subtract \eqn{\sigma^2/2} from the drift so that `mu` is the rate of change of mean
 #'   abundance (JARA)
 #' @param timeblock optional year(s) after which the mean rate of change takes a new value
+#' @param covariates optional data.frame(year, z1, ...) of covariates (e.g. environmental indices) acting on the
+#'   annual rate of change: \eqn{x_t = x_{t-1} + \mu_b + \sum_j \beta_j z_{j,t-\mathrm{lag}} + e_t}. Each covariate is
+#'   standardised over the data years (mean 0, SD 1), so \eqn{\mu_b} stays the mean rate and \eqn{\beta_j} is the change
+#'   in the annual rate (log units) per SD of the covariate; missing years are set to the mean (0). Prior
+#'   \eqn{\beta_j \sim N(0, \code{beta.sd})} ([jr2_priors()]). Projections carry no covariate effect (covariates at
+#'   their mean). Forms other than linear: see `cov.form`.
+#' @param cov.lag lag (years) between a covariate and the rate of change it acts on (default 0: the covariate of year t
+#'   acts on the change from t-1 to t)
+#' @param cov.form form of each covariate effect (recycled, or named by covariate): `"linear"` (\eqn{\beta z}),
+#'   `"quadratic"` (\eqn{\beta_1 z + \beta_2 z^2}, a dome or U), `"asymptotic"` (\eqn{\beta \tanh(z e^{s})}: an effect
+#'   that levels off at \eqn{\pm\beta}, with the scale \eqn{s \sim N(0, 1)} estimated) or `"cyclic"`
+#'   (\eqn{\beta_1 \sin(2\pi w/P) + \beta_2 \cos(2\pi w/P)} on the raw covariate \eqn{w}, e.g. year for a cycle in time).
+#'   Each effect is centred over the data years.
+#' @param cov.period period \eqn{P} of each cyclic covariate (in the covariate's units; recycled or named)
 #' @param proj.mod `"theta10"` (JARA default), `"logistic"`, a numeric theta, or `"none"` (no carrying capacity)
 #' @param pk.prior lognormal prior c(median, log.sd) on the ratio of current (maximum) abundance to K
 #' @param pk.yr years over which the maximum abundance for K is taken (default all years)
@@ -74,7 +88,7 @@ jara2 <- function(I, se = NULL, model.type = c("relative", "census", "mixed.tren
                   components = NULL, assessment = "Unnamed", scenario = "s1", start.year = NA, end.year = NA,
                   fixed.obsE = NULL, variance.weighting = "equal", sigma.proc.fixed = FALSE,
                   sigma.proc = c("shared", "component"), rho = 0, bias.correct = TRUE, timeblock = NULL,
-                  proj.mod = "theta10", pk.prior = c(0.25, 0.1), pk.yr = NULL, pk.i = NULL, proj.r = "GL3",
+                  covariates = NULL, cov.lag = 0, cov.form = "linear", cov.period = NULL, proj.mod = "theta10", pk.prior = c(0.25, 0.1), pk.yr = NULL, pk.i = NULL, proj.r = "GL3",
                   proj.yrs = NULL, proj.stoch = FALSE, priors = jr2_priors(), engine = c("rtmb", "nuts"),
                   ndraws = 2000, nuts = list(), credibility = 0.95, criteria = c("A2", "A1"),
                   min.yrs = 10, max.future = 100, window = c("iucn", "jara"), smooth = c("jara", "none"), osa = TRUE, seed = 1, silent = FALSE){
@@ -123,6 +137,9 @@ jara2 <- function(I, se = NULL, model.type = c("relative", "census", "mixed.tren
   else pw1 <- max(1, n - round(as.numeric(proj.r)))
   if(length(tb)) pw1 <- max(pw1, match(max(tb), yrs))
   if(pw2 <= pw1) { pw1 <- 1; pw2 <- max(n, 2) }
+  # covariates on the rate of change (transitions 2..n)
+  cv <- .jr2_covsetup(covariates, cov.lag, cov.form, cov.period, yrs)
+  ncov <- cv$ncov
   useK <- 1; theta <- 10
   if(identical(proj.mod, "none")) useK <- 0
   else if(identical(proj.mod, "theta10")) theta <- 10
@@ -155,9 +172,12 @@ jara2 <- function(I, se = NULL, model.type = c("relative", "census", "mixed.tren
               x1pr = X0[, 1], prmode = prmode, pw1 = pw1, pw2 = pw2, useK = useK, theta = theta, pky = pky,
               lcst = max(log(long$obs)), pkmu = pkmu, pkcv = pk.prior[2], stoch = as.numeric(proj.stoch),
               agg = c(relative = 3, census = 1, mixed.trends = 2)[[model.type]],
-              pr.mu = priors$mu.sd, pr.sig = priors$sigma, pr.tau = priors$tau, pr.q = priors$q.sd, pr.rho = priors$rho)
+              pr.mu = priors$mu.sd, pr.sig = priors$sigma, pr.tau = priors$tau, pr.q = priors$q.sd, pr.rho = priors$rho,
+              Z = cv$Z, Zraw = cv$Zraw, ncov = ncov, cform = cv$cform, cper = cv$cper, bst = cv$bst,
+              pr.beta = priors$beta.sd %||% 1)
   par <- list(x = as.vector(X0), mu = rep(0, nK*nb), logq = lq0, logsdp = rep(log(0.1), max(sk)),
-              logsdi = rep(log(0.1), nvar), logitrho = 0, logpk = log(pkmu), u = rep(0, nK*npy))
+              logsdi = rep(log(0.1), nvar), logitrho = 0, logpk = log(pkmu), u = rep(0, nK*npy),
+              beta = rep(0, max(cv$nbeta, 1)), lsc = rep(0, max(ncov, 1)))
   if(!isFALSE(sigma.proc.fixed)) par$logsdp[] <- log(as.numeric(sigma.proc.fixed))
   map <- list(logq = factor(ifelse(d$anchor, NA, seq_len(nI))))
   if(!isFALSE(sigma.proc.fixed)) map$logsdp <- factor(rep(NA, max(sk)))
@@ -165,6 +185,9 @@ jara2 <- function(I, se = NULL, model.type = c("relative", "census", "mixed.tren
   if(rho.est == 0) map$logitrho <- factor(NA)
   if(useK == 0) map$logpk <- factor(rep(NA, nK))
   if(!proj.stoch) map$u <- factor(rep(NA, nK*npy))
+  if(ncov == 0) map$beta <- factor(NA)
+  if(!any(cv$cform == 3)) map$lsc <- factor(rep(NA, max(ncov, 1)))
+  else map$lsc <- factor(ifelse(cv$cform == 3, seq_len(ncov), NA))
   random <- c("x", if(proj.stoch) "u")
   f <- function(p) .jr2_nll(p, dat)
   if(!silent) message("JARA2: ", model.type, " model, ", nI, " series, ", min(yrs), "-", max(yrs), ", GL = ", round(GL, 2))
@@ -188,7 +211,7 @@ jara2 <- function(I, se = NULL, model.type = c("relative", "census", "mixed.tren
                         GL = GL, GL.cv = GL.cv, dat = dat, obj = obj, opt = opt, sdr = sdr, convergence = conv, engine = engine,
                         settings = list(fixed.obsE = fixed.obsE, variance.weighting = variance.weighting, vset = vset,
                                         sigma.proc.fixed = sigma.proc.fixed, sigma.proc = sigma.proc, rho = rho,
-                                        bias.correct = bias.correct, timeblock = tb, proj.mod = proj.mod, theta = theta,
+                                        bias.correct = bias.correct, timeblock = tb, covariates = cv$info, cov.labels = cv$labels, cov.lag = cov.lag, proj.mod = proj.mod, theta = theta,
                                         useK = useK, pk.prior = pk.prior, pk.yr = yrs[pky], pk.i = pk.i, proj.r = proj.r,
                                         proj.window = yrs[c(pw1, pw2)], proj.stoch = proj.stoch, priors = priors,
                                         credibility = credibility, criteria = criteria, min.yrs = min.yrs,

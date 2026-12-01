@@ -22,11 +22,15 @@ jara2(
   rho = 0,
   bias.correct = TRUE,
   timeblock = NULL,
+  covariates = NULL,
+  cov.lag = 0,
+  cov.form = "linear",
+  cov.period = NULL,
   proj.mod = "theta10",
   pk.prior = c(0.25, 0.1),
   pk.yr = NULL,
   pk.i = NULL,
-  proj.r = "all",
+  proj.r = "GL3",
   proj.yrs = NULL,
   proj.stoch = FALSE,
   priors = jr2_priors(),
@@ -78,6 +82,24 @@ abundance (JARA)}
 
 \item{timeblock}{optional year(s) after which the mean rate of change takes a new value}
 
+\item{covariates}{optional data.frame(year, z1, ...) of covariates (e.g. environmental indices) acting on the
+annual rate of change: \eqn{x_t = x_{t-1} + \mu_b + \sum_j \beta_j z_{j,t-\mathrm{lag}} + e_t}. Each covariate is
+standardised over the data years (mean 0, SD 1), so \eqn{\mu_b} stays the mean rate and \eqn{\beta_j} is the change
+in the annual rate (log units) per SD of the covariate; missing years are set to the mean (0). Prior
+\eqn{\beta_j \sim N(0, \code{beta.sd})} (\code{\link[=jr2_priors]{jr2_priors()}}). Projections carry no covariate effect (covariates at
+their mean). Forms other than linear: see \code{cov.form}.}
+
+\item{cov.lag}{lag (years) between a covariate and the rate of change it acts on (default 0: the covariate of year t
+acts on the change from t-1 to t)}
+
+\item{cov.form}{form of each covariate effect (recycled, or named by covariate): \code{"linear"} (\eqn{\beta z}),
+\code{"quadratic"} (\eqn{\beta_1 z + \beta_2 z^2}, a dome or U), \code{"asymptotic"} (\eqn{\beta \tanh(z e^{s})}: an effect
+that levels off at \eqn{\pm\beta}, with the scale \eqn{s \sim N(0, 1)} estimated) or \code{"cyclic"}
+(\eqn{\beta_1 \sin(2\pi w/P) + \beta_2 \cos(2\pi w/P)} on the raw covariate \eqn{w}, e.g. year for a cycle in time).
+Each effect is centred over the data years.}
+
+\item{cov.period}{period \eqn{P} of each cyclic covariate (in the covariate's units; recycled or named)}
+
 \item{proj.mod}{\code{"theta10"} (JARA default), \code{"logistic"}, a numeric theta, or \code{"none"} (no carrying capacity)}
 
 \item{pk.prior}{lognormal prior c(median, log.sd) on the ratio of current (maximum) abundance to K}
@@ -86,8 +108,10 @@ abundance (JARA)}
 
 \item{pk.i}{census only: median pk per component}
 
-\item{proj.r}{rate of change used for projections: \code{"all"} (mean over all years, JARA default), \code{"GL1"} (last GL
-years), a number of recent years, or \code{"mean"} (the estimated mean rate of the last block)}
+\item{proj.r}{rate of change used for projections: \code{"GL3"} (mean over the last 3 GL years, i.e. the years of the
+assessment window; default), \code{"all"} (mean over all years, the JARA 1.x default), \code{"GL1"} (last GL years), a
+number of recent years, or \code{"mean"} (the estimated mean rate of the last block). Series shorter than the window
+use all years.}
 
 \item{proj.yrs}{number of projection years (default: 3 GL ahead, enough for the projected state and for criteria A3/A4)}
 

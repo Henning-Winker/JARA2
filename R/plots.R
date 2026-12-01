@@ -10,14 +10,22 @@
                                      legend.background = ggplot2::element_rect(fill = "white", colour = NA))
 .z <- function(fit) stats::qnorm(1 - (1 - fit$settings$credibility)/2)
 
+# expected rate of change per draw (draws x transitions 2..n) for component k: drift, covariates, bias correction
+.jr2_mrate <- function(fit, k = 1){
+  dr <- fit$draws; dat <- fit$dat; n <- fit$n
+  s <- dr$sdp[, dat$sk[k]]
+  m <- dr$mu[, (k - 1)*dat$nb + dat$rb[2:n], drop = FALSE] - dat$bc*0.5*s^2
+  if(isTRUE(dat$ncov > 0)) m <- m + dr$ceff
+  m
+}
+
 # process deviations per draw: data.frame(component, year, est, lci, uci)
 .jr2_procdev <- function(fit){
   dr <- fit$draws; dat <- fit$dat; n <- fit$n; cr <- fit$settings$credibility
   if(n < 2) return(NULL)
   do.call(rbind, lapply(seq_along(fit$components), function(k){
     X <- matrix(dr$XA[, k, seq_len(n)], nrow(dr$XA))
-    s <- dr$sdp[, dat$sk[k]]
-    m <- dr$mu[, (k - 1)*dat$nb + dat$rb[2:n], drop = FALSE] - dat$bc*0.5*s^2
+    m <- .jr2_mrate(fit, k)
     e <- X[, 2:n, drop = FALSE] - X[, 1:(n - 1), drop = FALSE] - m
     q <- apply(e, 2, .qs, cr = cr)
     data.frame(component = fit$components[k], year = fit$yr[2:n], est = q[2, ], lci = q[1, ], uci = q[3, ])

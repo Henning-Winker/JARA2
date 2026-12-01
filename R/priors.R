@@ -11,6 +11,6 @@
 #' @examples
 #' jr2_priors(sigma = c(0.1, 2))
 #' @export
-jr2_priors <- function(mu.sd = 10, sigma = c(0.1, 1.5), tau = c(0.1, 1.5), q.sd = 10, rho = c(0, 1)){
-  structure(list(mu.sd = mu.sd, sigma = sigma, tau = tau, q.sd = q.sd, rho = rho), class = "jr2priors")
+jr2_priors <- function(mu.sd = 10, sigma = c(0.1, 1.5), tau = c(0.1, 1.5), q.sd = 10, rho = c(0, 1), beta.sd = 1){
+  structure(list(mu.sd = mu.sd, sigma = sigma, tau = tau, q.sd = q.sd, rho = rho, beta.sd = beta.sd), class = "jr2priors")
 }

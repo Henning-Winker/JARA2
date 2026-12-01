@@ -75,8 +75,8 @@ jr2_stars <- function(fit, L = 10, p = 0.1, sig = NULL, ndraws = 500, on = NULL)
   if(on == "procdev"){
     if(length(fit$components) > 1) stop("on = 'procdev' needs a model with one component; use on = 'rate'", call. = FALSE)
     dr <- fit$draws; dat <- fit$dat
-    X <- matrix(dr$XA[, 1, seq_len(n)], nrow(dr$XA)); s <- dr$sdp[, dat$sk[1]]
-    m <- dr$mu[, dat$rb[2:n], drop = FALSE] - dat$bc*0.5*s^2
+    X <- matrix(dr$XA[, 1, seq_len(n)], nrow(dr$XA))
+    m <- .jr2_mrate(fit, 1)
     E <- X[, 2:n, drop = FALSE] - X[, 1:(n - 1), drop = FALSE] - m
   } else {
     Lg <- fit$draws$logN[, seq_len(n), drop = FALSE]

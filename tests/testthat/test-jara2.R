@@ -162,3 +162,34 @@ test_that("proj.r = 'GL3' uses the 3 GL window and equals 'all' for short series
   s3 <- fit_skate(proj.r = "GL3"); sa <- fit_skate(proj.r = "all")
   expect_equal(s3$r.prj$mu, sa$r.prj$mu, tolerance = 1e-6)
 })
+
+test_that("covariates on the rate of change are recovered and procdiag runs", {
+  set.seed(11); n <- 45; yr <- 1976:2020
+  env <- data.frame(year = 1970:2020, SST = as.numeric(stats::arima.sim(list(ar = 0.6), 51)))
+  z <- env$SST[match(yr, env$year)]; zs <- (z[-1] - mean(z[-1]))/sd(z[-1])
+  x <- cumsum(c(0, -0.02 + 0.08*zs + rnorm(n - 1, 0, 0.05)))
+  I <- data.frame(year = yr, cpue = exp(x + rnorm(n, 0, 0.1)))
+  f <- jara2(I, GL = 6, covariates = env, silent = TRUE, ndraws = 300)
+  b <- f$pars[f$pars$parameter == "beta.SST", ]
+  expect_true(b$lci < 0.08 && b$uci > 0.08 && b$lci > 0)
+  pd <- jr2_procdiag(f, env = env, L = 8)
+  expect_s3_class(pd, "jr2procdiag")
+  expect_true(all(c("acf.raw", "slope.state", "cor.SST") %in% pd$summary$statistic))
+  expect_s3_class(jrplot_procdiag(pd), "patchwork")
+  expect_s3_class(jrplot_stars(f, L = 8, ndraws = 50), "patchwork")
+})
+
+test_that("non-linear covariate forms fit and plot", {
+  set.seed(3); yr <- 1961:2020; n <- 60
+  env <- data.frame(year = yr, SST = as.numeric(stats::arima.sim(list(ar = 0.5), n)), yr = yr)
+  zs <- (env$SST[-1] - mean(env$SST[-1]))/sd(env$SST[-1])
+  f <- 0.08*tanh(2*zs) + 0.06*sin(2*pi*yr[-1]/20)
+  x <- cumsum(c(0, f - mean(f) + rnorm(n - 1, 0, 0.04)))
+  I <- data.frame(year = yr, cpue = exp(x + rnorm(n, 0, 0.1)))
+  ff <- jara2(I, GL = 6, covariates = env, cov.form = c(SST = "asymptotic", yr = "cyclic"), cov.period = c(yr = 20),
+              silent = TRUE, ndraws = 300)
+  expect_true(all(c("beta.SST", "scale.SST", "beta.yr.sin", "beta.yr.cos") %in% ff$pars$parameter))
+  expect_gt(ff$pars$lci[ff$pars$parameter == "beta.SST"], 0)
+  expect_s3_class(jrplot_covariates(ff), "ggplot")
+  expect_error(jara2(I, GL = 6, covariates = env[, c("year", "yr")], cov.form = "cyclic", silent = TRUE), "cov.period")
+})

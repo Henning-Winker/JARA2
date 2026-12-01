@@ -9,7 +9,8 @@ jr2_priors(
   sigma = c(0.1, 1.5),
   tau = c(0.1, 1.5),
   q.sd = 10,
-  rho = c(0, 1)
+  rho = c(0, 1),
+  beta.sd = 1
 )
 }
 \arguments{

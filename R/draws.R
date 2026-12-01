@@ -44,6 +44,8 @@
   g <- function(nm) do.call(rbind, lapply(reps, function(r) as.numeric(r[[nm]])))
   list(XA = XA, logN = g("logN"), muo = g("muo"), sdo = g("sdo"), logq = g("logq"), sdp = g("sdp"), sdi = g("sdi"),
        rp = g("rp"), logK = g("logK"), rho = g("rho"), mu = pm[, colnames(pm) == "mu", drop = FALSE],
+       beta = pm[, colnames(pm) == "beta", drop = FALSE], lsc = pm[, colnames(pm) == "lsc", drop = FALSE],
+       ceff = g("ceff"),
        type = if(fit$engine == "nuts") "nuts" else "mvn")
 }
 
@@ -111,6 +113,12 @@
     j <- (k - 1)*nb + b
     addp(paste0("mu.", if(length(fit$components) > 1) paste0(fit$components[k], ".") else "", "r", blab[b]),
          dr$mu[, j], pmode[names(pmode) == "mu"][j])
+  }
+  if(fit$dat$ncov > 0){
+    bl <- fit$settings$cov.labels
+    for(j in seq_along(bl)) addp(bl[j], dr$beta[, j], pmode[names(pmode) == "beta"][j])
+    lm <- pmode[names(pmode) == "lsc"]; li <- which(fit$dat$cform == 3)
+    for(i in seq_along(li)) addp(paste0("scale.", colnames(fit$dat$Z)[li[i]]), exp(dr$lsc[, i]), exp(lm[i]))
   }
   sdp <- dr$sdp; for(j in seq_len(ncol(sdp))) addp(if(ncol(sdp) > 1) paste0("sigma.proc.", fit$components[j]) else "sigma.proc",
                                                    sdp[, j], rep0$sdp[j])
