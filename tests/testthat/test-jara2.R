@@ -234,3 +234,11 @@ test_that("jr2_jointindex reproduces Conn (2010)", {
   expect_gt(cor(log(ji$index), log(cn$conn)), 0.98)
   expect_true(all(ji$index.lci <= ji$index & ji$index <= ji$index.uci))
 })
+
+test_that("jr2_lifehistory returns GL, GL.cv and rmax", {
+  lh <- c(linf = 55.7, k = 0.08, M = 0.162, L50 = 31.2, a = 0.0047, b = 3.15, s = 0.75)
+  g <- jr2_lifehistory(lh, M.cv = 0.2, h.sd = 0.1, nsim = 50)
+  expect_true(g$GL > 10 && g$GL < 30 && g$GL.cv > 0 && g$rmax > 0)
+  bio <- data.frame(age = 0:30, M = 0.12, mat = plogis((0:30 - 12)/1.5), fec = c(0, rep(8, 30)))
+  expect_equal(jr2_lifehistory(bio, h = 0.4)$GL.cv, 0)
+})

@@ -43,6 +43,25 @@ rbind(known = fit$iucn$table[1, c("change", "lci", "uci", "CR", "EN", "VU", "LC"
       cv0.25 = fit_gl$iucn$table[1, c("change", "lci", "uci", "CR", "EN", "VU", "LC")])
 ```
 
+### Generation length from life history
+
+When GL is not published, `jr2_lifehistory()` derives it from life-history parameters with a Leslie matrix
+(`JABBA3::jb3_leslie()`): GL is the mean age of spawners in the unfished population, the IUCN definition.
+Reproductive output at age is spawning biomass per recruit (weight times maturity) or, with a `fec` column, a
+fecundity schedule such as pups per female. Uncertainty in natural mortality and steepness gives `GL.cv`, and the
+function also returns the maximum intrinsic rate of increase, $r_{max} = \log\lambda$:
+
+```{r iucn-lh}
+lh <- c(linf = 55.7, k = 0.08, M = 0.162, L50 = 31.2, a = 0.0047, b = 3.15, s = 0.75)
+gl <- jr2_lifehistory(lh, M.cv = 0.2, h.sd = 0.1, nsim = 200)
+gl
+# elasmobranch: fecundity at age (pups per female) and low steepness
+bio <- data.frame(age = 0:30, M = 0.12, mat = plogis((0:30 - 12)/1.5), fec = c(0, rep(8, 30)))
+jr2_lifehistory(bio, h = 0.4)
+```
+
+The result goes straight into the fit: `jara2(I, se, GL = gl$GL, GL.cv = gl$GL.cv)`.
+
 ## Rates of change
 
 The mean annual rate of change over all years and the last 1, 2 and 3 GL shows whether the decline is accelerating:
