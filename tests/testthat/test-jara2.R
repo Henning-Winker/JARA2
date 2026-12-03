@@ -240,5 +240,8 @@ test_that("jr2_lifehistory returns GL, GL.cv and rmax", {
   g <- jr2_lifehistory(lh, M.cv = 0.2, h.sd = 0.1, nsim = 50)
   expect_true(g$GL > 10 && g$GL < 30 && g$GL.cv > 0 && g$rmax > 0)
   bio <- data.frame(age = 0:30, M = 0.12, mat = plogis((0:30 - 12)/1.5), fec = c(0, rep(8, 30)))
-  expect_equal(jr2_lifehistory(bio, h = 0.4)$GL.cv, 0)
+  gf <- jr2_lifehistory(bio, S0 = 0.6)
+  expect_equal(gf$method, "fecundity")
+  hs <- gf$summary$median[gf$summary$quantity == "implied steepness"]
+  expect_equal(jr2_lifehistory(bio, method = "steepness", h = hs)$rmax, gf$rmax, tolerance = 1e-6)
 })

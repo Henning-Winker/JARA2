@@ -43,24 +43,73 @@ rbind(known = fit$iucn$table[1, c("change", "lci", "uci", "CR", "EN", "VU", "LC"
       cv0.25 = fit_gl$iucn$table[1, c("change", "lci", "uci", "CR", "EN", "VU", "LC")])
 ```
 
-### Generation length from life history
+### Generation length and rmax from life history
 
-When GL is not published, `jr2_lifehistory()` derives it from life-history parameters with a Leslie matrix
-(`JABBA3::jb3_leslie()`): GL is the mean age of spawners in the unfished population, the IUCN definition.
-Reproductive output at age is spawning biomass per recruit (weight times maturity) or, with a `fec` column, a
-fecundity schedule such as pups per female. Uncertainty in natural mortality and steepness gives `GL.cv`, and the
-function also returns the maximum intrinsic rate of increase, $r_{max} = \log\lambda$:
+When no published GL is available, `jr2_lifehistory()` derives it from life-history parameters with an age-based
+Leslie matrix. Survival from age $a$ to $a+1$ is $e^{-M_a}$, and the first row holds the recruits produced per
+spawner at low density. The dominant eigenvalue $\lambda$ gives the maximum intrinsic rate of increase,
+$r_{max} = \log\lambda$, and the generation length is the mean age of spawners in the unfished population, which is
+the IUCN definition:
 
-```{r iucn-lh}
+$$GL = \frac{\sum_a a\, l_a\, b_a}{\sum_a l_a\, b_a},$$
+
+with $l_a$ the unfished survivorship and $b_a$ the reproductive output at age. The function offers two ways to set
+the first row, depending on the information available.
+
+**Bony fish: steepness and SPR0** (`method = "steepness"`, the default; `JABBA3::jb3_leslie()`). Reproductive
+output is spawning biomass at age, $b_a = w_a m_a$ (weight times maturity), so that $\phi_0 = \sum_a l_a w_a m_a$ is
+the unfished spawning biomass per recruit (SPR0). Recruitment at low spawning biomass follows the slope at the
+origin of the Beverton-Holt relationship, $4h/(\phi_0(1-h))$, and the first row of the matrix is
+$4h\, w_a m_a / (\phi_0(1-h))$. The absolute scale of $w_a$ cancels, so steepness $h$ determines $r_{max}$. Growth,
+weight and maturity at length can be given as life-history parameters (von Bertalanffy growth, length-weight
+relationship and logistic maturity, as in FLicc and JABBA3), or as a data.frame with `age`, `M`, `mat` and `wt`.
+
+```{r lh-teleost}
 lh <- c(linf = 55.7, k = 0.08, M = 0.162, L50 = 31.2, a = 0.0047, b = 3.15, s = 0.75)
-gl <- jr2_lifehistory(lh, M.cv = 0.2, h.sd = 0.1, nsim = 200)
-gl
-# elasmobranch: fecundity at age (pups per female) and low steepness
-bio <- data.frame(age = 0:30, M = 0.12, mat = plogis((0:30 - 12)/1.5), fec = c(0, rep(8, 30)))
-jr2_lifehistory(bio, h = 0.4)
+gl_fish <- jr2_lifehistory(lh, M.cv = 0.2, h.sd = 0.1, nsim = 200)
+gl_fish
 ```
 
-The result goes straight into the fit: `jara2(I, se, GL = gl$GL, GL.cv = gl$GL.cv)`.
+**Elasmobranchs: fecundity** (`method = "fecundity"`, chosen automatically when the data.frame has a `fec` column).
+Reproductive output is the number of female offspring per female at age that survive their first year,
+$S_0\, s\, f_a m_a$, with fecundity $f_a$ (offspring per female per year; divide litter size by the breeding
+interval), maturity $m_a$, the share of females $s$ (`sex.ratio`, default 0.5) and first-year survival $S_0$
+(`S0`, default $e^{-M_0}$). This is the demographic approach used for sharks (Cortés 2002), and it needs no
+steepness. The function returns the implied steepness, $h = \alpha\phi_0/(4 + \alpha\phi_0)$ with $\alpha = S_0$ and
+$\phi_0 = \sum_a l_a s f_a m_a$ the unfished female offspring per recruit, which can be compared with steepness
+priors.
+
+```{r lh-shark}
+# 8 pups every second year (4 per year) from about age 12, first-year survival 0.6
+bio <- data.frame(age = 0:30, M = 0.12, mat = plogis((0:30 - 12)/1.5), fec = c(0, rep(8/2, 30)))
+gl_shark <- jr2_lifehistory(bio, S0 = 0.6, M.cv = 0.2, h.sd = 0.2, nsim = 200)
+gl_shark
+```
+
+The two methods are equivalent. With the implied steepness, the slope at the origin $4h/(\phi_0(1-h))$ equals
+$S_0$, and the steepness method gives the same $r_{max}$ and GL:
+
+```{r lh-compare}
+fec  <- jr2_lifehistory(bio, S0 = 0.6)
+h_im <- fec$summary$median[fec$summary$quantity == "implied steepness"]
+rbind(fecundity = c(h = h_im, rmax = fec$rmax, GL = fec$GL),
+      steepness = with(jr2_lifehistory(bio, method = "steepness", h = h_im), c(h = h_im, rmax = rmax, GL = GL)))
+```
+
+Steepness priors for elasmobranchs can therefore be checked against fecundity, and a fecundity schedule can be
+used where steepness is unknown.
+
+`M.cv` (lognormal CV of natural mortality) and `h.sd` (SD of steepness, or lognormal CV of first-year survival for
+the fecundity method) propagate uncertainty by Monte Carlo. The spread of GL gives `GL.cv`, which goes straight into
+the fit:
+
+```{r lh-fit, eval = FALSE}
+fit <- jara2(I, se, GL = gl_shark$GL, GL.cv = gl_shark$GL.cv)
+```
+
+For slow-growing elasmobranchs some draws can give $r_{max} < 0$: the assumed survival is then too low for the
+population to replace itself, and the life-history inputs should be checked. The function also returns the
+persistence of process error expected from the generation time, $\rho = \exp(-2.2/GL)$, as used in JABBA3.
 
 ## Rates of change
 
