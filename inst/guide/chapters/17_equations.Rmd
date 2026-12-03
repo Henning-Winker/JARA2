@@ -71,34 +71,35 @@ the change over 3 GL per draw with uncertainty in generation length, the IUCN wi
 
 Conn (2010) combined several CPUE indices into one hierarchical index with the same observation model, a
 catchability and a process SD per index on top of the known sampling CVs, but with independent year effects in
-place of the random walk. JABBA3 fits that model (`jb3_trend(state = "iid")`); JARA2 uses the random walk, which
-gives a rate of change and projections, as criterion A needs. With Conn's Spanish mackerel data (seven indices,
-1985-2007; Conn 2010, Table 2) and his published index (Fig. 9, read from the figure):
+place of the random walk. JARA2 keeps the random walk, which gives a rate of change and projections, as criterion A
+needs, and recovers the year-to-year signal of the indices with the joint index (`jr2_jointindex()`): the trend plus
+the precision-weighted mean residual of each year, applied to every posterior draw. With Conn's Spanish mackerel data
+(seven indices, 1985-2007; Conn 2010, Table 2) and his published index (Fig. 9, read from the figure):
 
-```{r conn, fig.height = 4}
+```{r conn, fig.height = 4.2}
 d  <- read.csv(system.file("extdata", "conn_mackerel.csv", package = "JARA2"), check.names = FALSE)
 cn <- read.csv(system.file("extdata", "conn_mackerel_index.csv", package = "JARA2"))
 nm <- c("FL.GN1", "FL.GN2", "FL.CN", "FL.HL", "MRFSS", "LB.GN", "LB.HL")
 I  <- d[, c("year", nm)]
 se <- d[, c("year", paste0("cv.", nm))]; names(se) <- names(I)
 se[, -1] <- sqrt(log(1 + se[, -1]^2))                      # CV to log-scale SE
-rw  <- jara2(I, se, GL = 5, fixed.obsE = 0, silent = TRUE)  # random walk, one SD per index
-iid <- JABBA3::jb3_trend(I, se, state = "iid", fixed.obsE = 0, variance.weighting = "model")
-sc  <- function(x) x/mean(x)
-tr  <- rw$trj[rw$trj$estimation == "fit" & rw$trj$year %in% d$year, ]
-est <- data.frame(year = d$year, Conn = sc(cn$conn), iid = sc(iid$states$est), JARA2 = sc(tr$mu))
-round(c(cor.iid = cor(log(est$Conn), log(est$iid)), cor.JARA2 = cor(log(est$Conn), log(est$JARA2))), 3)
-el <- rbind(data.frame(model = "Conn (2010)", year = est$year, y = est$Conn),
-            data.frame(model = "independent years (JABBA3)", year = est$year, y = est$iid),
-            data.frame(model = "random walk (JARA2)", year = est$year, y = est$JARA2))
-ggplot2::ggplot(el, ggplot2::aes(year, y, colour = model, linetype = model)) + ggplot2::geom_line(linewidth = 0.8) +
-  ggplot2::scale_colour_manual(values = c("black", "#d95f02", "#1f78b4"), name = NULL) +
-  ggplot2::scale_linetype_manual(values = c(1, 2, 1), name = NULL) +
+rw <- jara2(I, se, GL = 5, fixed.obsE = 0, silent = TRUE)  # random walk, one SD per index
+ji <- jr2_jointindex(rw)                                   # trend + weighted mean residual, per draw
+ji$conn <- cn$conn/mean(cn$conn)
+round(c(cor.joint.index = cor(log(ji$conn), log(ji$index/mean(ji$index))),
+        cor.trend = cor(log(ji$conn), log(ji$trend))), 3)
+ggplot2::ggplot(ji, ggplot2::aes(year)) +
+  ggplot2::geom_ribbon(ggplot2::aes(ymin = index.lci, ymax = index.uci), fill = "#1f78b4", alpha = 0.2) +
+  ggplot2::geom_line(ggplot2::aes(y = trend, colour = "JARA2 trend"), linewidth = 0.6, linetype = 2) +
+  ggplot2::geom_line(ggplot2::aes(y = index, colour = "JARA2 joint index"), linewidth = 0.9) +
+  ggplot2::geom_line(ggplot2::aes(y = conn, colour = "Conn (2010)"), linewidth = 0.9) +
+  ggplot2::scale_colour_manual(values = c(`Conn (2010)` = "black", `JARA2 joint index` = "#1f78b4",
+                                          `JARA2 trend` = "grey50"), name = NULL) +
   ggplot2::labs(x = NULL, y = "Relative abundance (mean = 1)") + JABBA3::theme_jabba3() +
   ggplot2::theme(legend.position = "bottom")
 ```
 
-Independent year effects reproduce Conn's index; the random walk follows the same course but smooths the
-year-to-year jumps, because the data support a small process SD. Conn's model is the limit of the random walk as
-the process SD grows. The process SDs per index rank the same in all three (FL.GN1 the noisiest, the logbook
-indices the most precise).
+The joint index reproduces Conn's index, including the year-to-year jumps that the trend smooths. Its interval
+carries the uncertainty of the trend; years with few or noisy indices get no extra width beyond that, and their log
+SE is in `log.se`. `weights = "equal"` gives the unweighted mean residual of JARA 1.x, which lets noisy indices
+(here FL.GN1 in 1993-94) pull the index.
